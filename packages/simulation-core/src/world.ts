@@ -49,6 +49,7 @@ export interface GeneratedWorld {
   readonly summary: {
     readonly landFraction: number;
     readonly oceanFraction: number;
+    readonly continentalCrustFraction: number;
     readonly biomeCounts: Readonly<Record<Biome, number>>;
     readonly boundaryCounts: Readonly<Record<TectonicBoundary, number>>;
   };
