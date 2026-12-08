@@ -50,12 +50,14 @@ export function initializePoliticalGroups(world: InhabitedWorld): readonly Polit
   return world.states.flatMap((state) => {
     const rawInfluence = GROUPS.map(() => random.range(0.7, 1.3));
     const total = rawInfluence.reduce((sum, value) => sum + value, 0);
+    const normalizedInfluence = rawInfluence.map((value) => Math.round(value / total * 1000) / 10);
+    normalizedInfluence[normalizedInfluence.length - 1] = Math.round((100 - normalizedInfluence.slice(0, -1).reduce((sum, value) => sum + value, 0)) * 10) / 10;
     return GROUPS.map((definition, index) => ({
       id: `${state.id}-group-${definition.type}`,
       stateId: state.id,
       type: definition.type,
       name: definition.name,
-      influence: Math.round(rawInfluence[index]! / total * 1000) / 10,
+      influence: normalizedInfluence[index]!,
       satisfaction: Math.round(random.range(42, 68)),
       mobilization: Math.round(random.range(18, 48)),
       preferredSpendingRate: Math.round(random.range(definition.preferredMin, definition.preferredMax) * 1000) / 1000,
