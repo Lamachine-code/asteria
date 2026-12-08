@@ -138,7 +138,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(5);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
 
