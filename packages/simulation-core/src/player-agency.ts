@@ -37,7 +37,7 @@ export function initializePlayer(inhabited: InhabitedWorld): PlayerCharacter {
 }
 
 /** Estimate how much of a finance minister's directive the state can implement. */
-export function estimatePolicyEffectiveness(governance: StateGovernance, governingSupport = 50): number {
+export function estimatePolicyEffectiveness(governance: StateGovernance, governingSupport = 50, coalitionStability = 60): number {
   const legalAuthority: Record<StateGovernance["regime"], number> = {
     parliamentary_republic: 0.92, presidential_republic: 0.88, constitutional_monarchy: 0.78,
     absolute_monarchy: 0.52, one_party_state: 0.72, military_junta: 0.58, transitional_council: 0.62
@@ -48,7 +48,8 @@ export function estimatePolicyEffectiveness(governance: StateGovernance, governi
   const governmentFactor = government.capacity * (0.5 + government.autonomy * 0.5);
   const administrationFactor = civilService.capacity * (0.5 + civilService.autonomy * 0.5);
   const mandateFactor = Math.max(0.85, Math.min(1.15, 0.85 + governingSupport / 333));
-  const effectiveness = legalAuthority[governance.regime] * (governmentFactor * 0.4 + administrationFactor * 0.6) * mandateFactor;
+  const coalitionFactor = Math.max(0.9, Math.min(1.1, 0.9 + coalitionStability / 300));
+  const effectiveness = legalAuthority[governance.regime] * (governmentFactor * 0.4 + administrationFactor * 0.6) * mandateFactor * coalitionFactor;
   return Math.max(0.1, Math.min(0.95, effectiveness));
 }
 
