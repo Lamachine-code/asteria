@@ -66,13 +66,13 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 
 **But :** rendre le monde vivant et techniquement fiable.
 
-- [ ] Horloge de simulation, pause, reprise et vitesse contrôlée.
+- [x] Horloge de simulation, pause, reprise et vitesses contrôlées (1×, 2×, 4×, 8×).
 - [ ] Cadences distinctes pour économie, démographie, politique et décisions stratégiques.
-- [ ] File d'événements datés, événements immédiats et ordres différés.
-- [ ] Aléatoire déterministe avec état sauvegardé.
-- [ ] Journal des événements et explication des changements d'état.
-- [ ] Sauvegarde/chargement complet avec versions de schéma et de simulation.
-- [ ] Tests de reproductibilité : même sauvegarde + mêmes ordres = mêmes résultats hors décisions LLM non déterministes.
+- [x] File d'événements datés et déclenchement des événements/ordres à échéance (socle générique).
+- [x] État du générateur pseudo-aléatoire inclus dans le runtime et le format de sauvegarde.
+- [x] Journal chronologique des jalons temporels et événements traités (les explications métier viendront avec chaque système).
+- [x] Sauvegarde/chargement versionné du monde, de la population, de l'horloge, de la file d'événements et du journal ; autosauvegarde navigateur.
+- [x] Tests de reproductibilité et de reprise : même sauvegarde + même progression = même état.
 
 **Critère de sortie :** une partie avance dans le temps, peut être interrompue et reprise sans perdre ni réinitialiser son état.
 
@@ -191,4 +191,4 @@ Ces éléments restent dans la vision d'Asteria, mais ne bloquent pas la premiè
 
 ## État actuel
 
-La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. `generateStateGovernance` ajoute des régimes, six profils institutionnels et trois jalons historiques déterministes par État. Les contrats spatiaux, les potentiels de ressources et les corridors terrestres vers les capitales sont maintenant générés de façon déterministe. La présence militaire initiale est maintenant générée séparément des couches de souveraineté, administration et contrôle. Les communautés culturelles et groupes linguistiques initiaux sont générés de façon déterministe, avec répartitions démographiques par État. Une carte politique SVG et une première interface navigateur responsive permettent maintenant de sélectionner les territoires et de consulter les fiches d’État, institutions, société et défense. La boucle de simulation, les actions et la persistance restent à construire.
+La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. `generateStateGovernance` ajoute des régimes, six profils institutionnels et trois jalons historiques déterministes par État. Les contrats spatiaux, les potentiels de ressources et les corridors terrestres vers les capitales sont maintenant générés de façon déterministe. La présence militaire initiale est maintenant générée séparément des couches de souveraineté, administration et contrôle. Les communautés culturelles et groupes linguistiques initiaux sont générés de façon déterministe, avec répartitions démographiques par État. Une carte politique SVG et une première interface navigateur responsive permettent maintenant de sélectionner les territoires et de consulter les fiches d’État, institutions, société et défense. Le runtime temporel initial est maintenant présent : horloge pause/reprise/vitesse, checkpoints mensuels et annuels, file d'événements datés, journal et sauvegarde navigateur versionnée. Les règles économiques, démographiques et politiques ne sont pas encore branchées sur ces cadences ; elles seront ajoutées avec leurs systèmes respectifs. Les ordres du joueur et leurs conséquences métier restent à construire.
