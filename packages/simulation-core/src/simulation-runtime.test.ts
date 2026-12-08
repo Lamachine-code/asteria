@@ -165,6 +165,19 @@ describe("simulation runtime", () => {
     }
   });
 
+
+  it("migrates version 5 saves by initializing persistent governance", () => {
+    const initial = createNewSimulation("version-five-migration-test");
+    const { governance: _governance, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 5, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(6);
+    expect(restored.governance).toEqual(generateStateGovernance(initial.inhabited));
+  });
+
   it("validates speed and rejects malformed saves", () => {
     const initial = createNewSimulation("validation-test");
     expect(setSimulationSpeed(initial, 4).speed).toBe(4);
