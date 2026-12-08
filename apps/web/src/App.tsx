@@ -30,7 +30,7 @@ const INSTITUTION_LABELS: Record<string, string> = {
   police: "Police", armed_forces: "Forces armées", public_services: "Services publics"
 };
 const fmt = (value: number) => Math.round(value).toLocaleString("fr-FR");
-const pct = (value: number) => `${Math.round(value * 100)} %`;
+const pct = (value: number) => `${Math.round(value * 100)} %`;\nconst compact = (value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 export default function App() {
   const [game, setGame] = useState(() => {
@@ -63,14 +63,14 @@ export default function App() {
   }, [game.world, game.inhabited]);
   const [selectedStateId, setSelectedStateId] = useState<string | null>(simulation.inhabited.states[0]?.id ?? null);
   const [mapMode, setMapMode] = useState<"politique" | "relief">("politique");
-  const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "defense" | "journal">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "defense" | "economy" | "journal">("overview");
   const [panelOpen, setPanelOpen] = useState(true);
   const [showSettlements, setShowSettlements] = useState(true);
 
   const { world, inhabited, governance, military, cultures } = simulation;
   const selectedState = inhabited.states.find((state) => state.id === selectedStateId) ?? null;
   const selectedGovernance = governance.find((entry) => entry.stateId === selectedStateId);
-  const selectedMilitary = military.find((entry) => entry.stateId === selectedStateId);
+  const selectedMilitary = military.find((entry) => entry.stateId === selectedStateId);\n  const selectedEconomy = game.economies.find((entry) => entry.stateId === selectedStateId);
   const settlements = inhabited.settlements.filter((entry) => entry.stateId === selectedStateId);
   const capital = settlements.find((entry) => entry.type === "capital");
   const stateCommunities = cultures.communities
@@ -108,7 +108,7 @@ export default function App() {
         <button className="nav-item active">CARTE STRATÉGIQUE</button>
         <button className="nav-item" onClick={() => setActiveTab("institutions")}>GOUVERNEMENTS</button>
         <button className="nav-item" onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
-        <button className="nav-item" onClick={() => setActiveTab("defense")}>DÉFENSE</button>
+        <button className="nav-item" onClick={() => setActiveTab("defense")}>DÉFENSE</button><button className="nav-item" onClick={() => setActiveTab("economy")}>ÉCONOMIE</button>
         <button className="nav-item" onClick={() => setActiveTab("journal")}>JOURNAL</button><div className="nav-spacer" /><span className="nav-meta">{game.status === "running" ? "SIMULATION EN COURS" : "SIMULATION EN PAUSE"}</span>
       </nav>
 
@@ -170,7 +170,7 @@ export default function App() {
               <button className={activeTab === "overview" ? "selected" : ""} onClick={() => setActiveTab("overview")}>ÉTAT</button>
               <button className={activeTab === "institutions" ? "selected" : ""} onClick={() => setActiveTab("institutions")}>INSTITUTIONS</button>
               <button className={activeTab === "society" ? "selected" : ""} onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
-              <button className={activeTab === "defense" ? "selected" : ""} onClick={() => setActiveTab("defense")}>DÉFENSE</button><button className={activeTab === "journal" ? "selected" : ""} onClick={() => setActiveTab("journal")}>JOURNAL</button>
+              <button className={activeTab === "defense" ? "selected" : ""} onClick={() => setActiveTab("defense")}>DÉFENSE</button><button className={activeTab === "economy" ? "selected" : ""} onClick={() => setActiveTab("economy")}>ÉCONOMIE</button><button className={activeTab === "journal" ? "selected" : ""} onClick={() => setActiveTab("journal")}>JOURNAL</button>
             </div>
             {activeTab === "overview" && <>
               <div className="section-caption">INDICATEURS NATIONAUX</div>
@@ -187,6 +187,7 @@ export default function App() {
             </>}
             {activeTab === "institutions" && <><div className="section-caption">CAPACITÉ INSTITUTIONNELLE</div><p className="panel-intro">État initial des institutions. Ces indicateurs évolueront avec les décisions politiques et les événements.</p>{selectedGovernance?.institutions.map((institution) => <div className="institution-card" key={institution.type}><div className="institution-title">{INSTITUTION_LABELS[institution.type]}<span>{pct(institution.capacity)}</span></div><div className="meter"><i style={{ width: pct(institution.capacity) }} /></div><div className="institution-meta"><span>Autonomie {pct(institution.autonomy)}</span><span>Légitimité {pct(institution.legitimacy)}</span></div></div>)}</>}
             {activeTab === "society" && <><div className="section-caption">COMMUNAUTÉS CULTURELLES</div><p className="panel-intro">Répartition initiale des communautés présentes dans cet État. Les identités culturelles ne se confondent pas avec les frontières.</p>{stateCommunities.map((community) => <div className="group-row" key={community.id}><div><strong>{community.name}</strong><span>COMMUNAUTÉ</span></div><b>{fmt(community.localPopulation)}</b></div>)}<div className="section-caption spaced">LANGUES</div>{stateLanguages.map((language) => <div className="group-row" key={language.id}><div><strong>{language.name}</strong><span>LANGUE</span></div><b>{fmt(language.localSpeakers)} <small>locuteurs</small></b></div>)}</>}
+            {activeTab === "economy" && <><div className="section-caption">ÉCONOMIE NATIONALE</div><p className="panel-intro">Modèle macroéconomique initial simplifié. Le PIB est estimé à partir du revenu moyen et de la population ; le budget est clôturé chaque mois. Les réformes et investissements du gouvernement ne sont pas encore actifs.</p><div className="stat-grid"><div className="stat-card"><span>PIB ANNUEL</span><strong>{compact(selectedEconomy?.annualGDP ?? 0)} <small>cr.</small></strong></div><div className="stat-card"><span>PIB / HABITANT</span><strong>{fmt(selectedEconomy?.gdpPerCapita ?? 0)} <small>cr.</small></strong></div><div className="stat-card"><span>TRÉSOR PUBLIC</span><strong>{compact(selectedEconomy?.treasury ?? 0)} <small>cr.</small></strong></div><div className="stat-card"><span>DETTE PUBLIQUE</span><strong>{compact(selectedEconomy?.debt ?? 0)} <small>cr.</small></strong></div></div><div className="section-caption spaced">COMPTES MENSUELS</div><div className="economy-row"><span>Recettes fiscales</span><b>{compact(selectedEconomy?.lastMonthlyRevenue ?? 0)} cr.</b></div><div className="economy-row"><span>Dépenses publiques</span><b>{compact(selectedEconomy?.lastMonthlyExpenditure ?? 0)} cr.</b></div><div className="economy-row"><span>Solde mensuel</span><b className={(selectedEconomy?.lastMonthlyBalance ?? 0) >= 0 ? "positive" : "negative"}>{compact(selectedEconomy?.lastMonthlyBalance ?? 0)} cr.</b></div><div className="section-caption spaced">PARAMÈTRES STRUCTURELS</div><div className="economy-row"><span>Taux de prélèvement</span><b>{pct(selectedEconomy?.taxRate ?? 0)}</b></div><div className="economy-row"><span>Dépenses publiques / PIB</span><b>{pct(selectedEconomy?.publicSpendingRate ?? 0)}</b></div><div className="economy-row"><span>Croissance démographique annuelle</span><b>{pct(selectedEconomy?.annualPopulationGrowthRate ?? 0)}</b></div></>}
             {activeTab === "journal" && <><div className="section-caption">CHRONIQUE DE LA PARTIE</div><p className="panel-intro">Les jalons temporels et événements traités par le moteur apparaissent ici. Les décisions et réactions politiques seront ajoutées à cette chronologie.</p>{game.journal.slice().reverse().map((entry) => <div className="history-item" key={entry.id}><span>{new Date(entry.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })} · JOUR {entry.day}</span><strong>{entry.title}</strong><p>{entry.description}</p></div>)}</>}
             {activeTab === "defense" && <><div className="section-caption">FORCES ARMÉES</div><div className="stat-grid"><div className="stat-card"><span>ACTIFS</span><strong>{fmt(selectedMilitary?.totalPersonnel ?? 0)}</strong></div><div className="stat-card"><span>RÉSERVES</span><strong>{fmt(selectedMilitary?.reservePersonnel ?? 0)}</strong></div><div className="stat-card"><span>PRÉPARATION</span><strong>{pct(selectedMilitary?.readiness ?? 0)}</strong></div><div className="stat-card"><span>COHÉSION</span><strong>{pct(selectedMilitary?.cohesion ?? 0)}</strong></div></div><div className="section-caption spaced">FORMATIONS</div>{selectedMilitary?.formations.map((formation) => { const place = inhabited.settlements.find((entry) => entry.id === formation.settlementId); return <div className="group-row" key={formation.id}><div><strong>{place?.name ?? "Position inconnue"}</strong><span>{formation.type.replaceAll("_", " ").toUpperCase()}</span></div><b>{fmt(formation.personnel)}</b></div>; })}</>}
           </> : <div className="empty-panel"><strong>Aucun État sélectionné</strong><span>Sélectionnez un territoire sur la carte.</span></div>}
