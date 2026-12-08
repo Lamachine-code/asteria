@@ -113,7 +113,7 @@ export default function App() {
 
       <nav className="main-nav">
         <button className="nav-item active">CARTE STRATÉGIQUE</button>
-        <button className="nav-item" onClick={() => setActiveTab("institutions")}>GOUVERNEMENTS</button>
+        <button className="nav-item" onClick={() => setActiveTab("institutions")}>INSTITUTIONS</button>
         <button className="nav-item" onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
         <button className="nav-item" onClick={() => setActiveTab("politics")}>POLITIQUE</button>
         <button className="nav-item" onClick={() => setActiveTab("defense")}>DÉFENSE</button><button className="nav-item" onClick={() => setActiveTab("economy")}>ÉCONOMIE</button>
