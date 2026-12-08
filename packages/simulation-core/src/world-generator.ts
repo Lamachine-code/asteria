@@ -129,8 +129,8 @@ function getBoundaryEffect(
     const relativeX = current.velocityX - other.velocityX;
     const relativeY = current.velocityY - other.velocityY;
     const normalMotion = relativeX * neighbor.nx + relativeY * neighbor.ny;
-    const convergence = clamp01(-normalMotion / 2);
-    const divergence = clamp01(normalMotion / 2);
+    const convergence = clamp01(normalMotion / 2);
+    const divergence = clamp01(-normalMotion / 2);
     const shear = clamp01(Math.abs(relativeX * neighbor.ny - relativeY * neighbor.nx) / 2);
 
     let type: TectonicBoundary = "transform";
