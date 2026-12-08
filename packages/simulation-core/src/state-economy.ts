@@ -1,0 +1,127 @@
+import { SeededRandom } from "./random.js";
+import type { InhabitedWorld } from "./inhabited-world.js";
+
+export interface StateEconomy {
+  readonly stateId: string;
+  readonly gdpPerCapita: number;
+  readonly annualGDP: number;
+  readonly taxRate: number;
+  readonly publicSpendingRate: number;
+  readonly treasury: number;
+  readonly debt: number;
+  readonly lastMonthlyRevenue: number;
+  readonly lastMonthlyExpenditure: number;
+  readonly lastMonthlyBalance: number;
+  readonly annualPopulationGrowthRate: number;
+}
+
+export interface EconomyUpdate {
+  readonly economies: readonly StateEconomy[];
+  readonly inhabited: InhabitedWorld;
+  readonly budgetEvents: readonly { stateId: string; balance: number; treasury: number; debt: number }[];
+  readonly populationChanges: readonly { stateId: string; before: number; after: number }[];
+}
+
+const roundMoney = (value: number) => Math.max(0, Math.round(value));
+
+/** Establishes a deterministic, deliberately abstract baseline economy for each state. */
+export function initializeStateEconomies(world: InhabitedWorld): readonly StateEconomy[] {
+  const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
+  return world.states.map((state) => {
+    const gdpPerCapita = Math.round(random.range(2_800, 15_500));
+    const taxRate = random.range(0.13, 0.25);
+    const publicSpendingRate = random.range(0.15, 0.27);
+    const annualGDP = state.population * gdpPerCapita;
+    const monthlyExpenditure = annualGDP * publicSpendingRate / 12;
+    return {
+      stateId: state.id,
+      gdpPerCapita,
+      annualGDP,
+      taxRate,
+      publicSpendingRate,
+      treasury: roundMoney(monthlyExpenditure * random.range(1.5, 4)),
+      debt: 0,
+      lastMonthlyRevenue: roundMoney(annualGDP * taxRate / 12),
+      lastMonthlyExpenditure: roundMoney(monthlyExpenditure),
+      lastMonthlyBalance: roundMoney(annualGDP * (taxRate - publicSpendingRate) / 12),
+      annualPopulationGrowthRate: random.range(0.004, 0.022)
+    };
+  });
+}
+
+/** Applies annual natural population growth and distributes rounding consistently across settlements. */
+export function applyAnnualPopulationGrowth(
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[]
+): { inhabited: InhabitedWorld; changes: readonly { stateId: string; before: number; after: number }[] } {
+  const economyByState = new Map(economies.map((entry) => [entry.stateId, entry]));
+  const changes: { stateId: string; before: number; after: number }[] = [];
+  const settlements = inhabited.settlements.map((settlement) => ({ ...settlement }));
+  const states = inhabited.states.map((state) => {
+    const rate = economyByState.get(state.id)?.annualPopulationGrowthRate ?? 0;
+    const before = state.population;
+    const target = Math.max(before, Math.round(before * (1 + rate)));
+    const members = settlements.filter((entry) => entry.stateId === state.id);
+    let allocated = 0;
+    for (const settlement of members) {
+      const next = Math.floor(settlement.population * (1 + rate));
+      const index = settlements.findIndex((entry) => entry.id === settlement.id);
+      settlements[index] = { ...settlement, population: next };
+      allocated += next;
+    }
+    let remainder = target - allocated;
+    const largestFirst = members.slice().sort((a, b) => b.population - a.population || a.id.localeCompare(b.id));
+    for (let index = 0; remainder > 0 && largestFirst.length > 0; index += 1) {
+      const id = largestFirst[index % largestFirst.length]!.id;
+      const position = settlements.findIndex((entry) => entry.id === id);
+      settlements[position] = { ...settlements[position]!, population: settlements[position]!.population + 1 };
+      remainder -= 1;
+    }
+    changes.push({ stateId: state.id, before, after: target });
+    return { ...state, population: target };
+  });
+  return {
+    inhabited: {
+      ...inhabited,
+      settlements,
+      states,
+      totalPopulation: states.reduce((sum, state) => sum + state.population, 0)
+    },
+    changes
+  };
+}
+
+/** Closes one fiscal month. Deficits consume treasury, then increase debt; surpluses repay debt first. */
+export function closeMonthlyBudgets(
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[]
+): EconomyUpdate {
+  const populationByState = new Map(inhabited.states.map((state) => [state.id, state.population]));
+  const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
+  const updated = economies.map((economy) => {
+    const population = populationByState.get(economy.stateId) ?? 0;
+    const annualGDP = population * economy.gdpPerCapita;
+    const revenue = Math.round(annualGDP * economy.taxRate / 12);
+    const expenditure = Math.round(annualGDP * economy.publicSpendingRate / 12);
+    const balance = revenue - expenditure;
+    let treasury = economy.treasury;
+    let debt = economy.debt;
+    if (balance < 0) {
+      const deficit = -balance;
+      const reserveUsed = Math.min(treasury, deficit);
+      treasury -= reserveUsed;
+      debt += deficit - reserveUsed;
+    } else {
+      const repayment = Math.min(debt, balance);
+      debt -= repayment;
+      treasury += balance - repayment;
+    }
+    const next = {
+      ...economy, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
+      lastMonthlyRevenue: revenue, lastMonthlyExpenditure: expenditure, lastMonthlyBalance: balance
+    };
+    budgetEvents.push({ stateId: economy.stateId, balance, treasury: next.treasury, debt: next.debt });
+    return next;
+  });
+  return { economies: updated, inhabited, budgetEvents, populationChanges: [] };
+}
