@@ -111,7 +111,8 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [ ] Promesses, déclarations et crédibilité politique.
 - [ ] Protestations, grèves, crises gouvernementales, répression, coups d'État et changements constitutionnels dans un modèle MVP.
 - [ ] Perte de fonction/pouvoir et possibilité de continuer comme autre acteur influent.
-- [ ] Interface politique : gouvernement, popularité, groupes sociaux, institutions, agenda et événements (premier panneau de décision intégré à Économie).
+- [x] Séparer les domaines de l'interface : économie et finances publiques dans Économie ; climat politique, groupes d'intérêt, partis, élections et coalitions dans Politique.
+- [ ] Interface politique approfondie : gouvernement, programmes, agenda, événements, sondages et décisions politiques.
 
 **Critère de sortie :** le joueur peut gouverner, rencontrer une opposition crédible, perdre le pouvoir et continuer la partie.
 
