@@ -43,7 +43,7 @@ export function initializeStateEconomies(world: InhabitedWorld): readonly StateE
       debt: 0,
       lastMonthlyRevenue: roundMoney(annualGDP * taxRate / 12),
       lastMonthlyExpenditure: roundMoney(monthlyExpenditure),
-      lastMonthlyBalance: roundMoney(annualGDP * (taxRate - publicSpendingRate) / 12),
+      lastMonthlyBalance: Math.round(annualGDP * (taxRate - publicSpendingRate) / 12),
       annualPopulationGrowthRate: random.range(0.004, 0.022)
     };
   });
