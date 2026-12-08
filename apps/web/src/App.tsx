@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { generateWorld } from "../../../packages/simulation-core/src/world-generator";
-import { populateWorld } from "../../../packages/simulation-core/src/inhabited-world";
 import { generateStateGovernance } from "../../../packages/simulation-core/src/state-governance";
 import { generateMilitaryPresence } from "../../../packages/simulation-core/src/military-presence";
 import { generateCulturalWorld } from "../../../packages/simulation-core/src/culture-language";
