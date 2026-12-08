@@ -49,8 +49,8 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 
 **But :** transformer la carte physique en un monde où il est possible de jouer.
 
-- [ ] Définir les contrats spatiaux stables : cellule/zone, voisinage, surface, position, territoire.
-- [ ] Générer des régions habitables, ressources initiales et corridors de déplacement.
+- [x] Définir les contrats spatiaux stables : cellule/zone, voisinage, surface, position, territoire.
+- [x] Générer des régions habitables, ressources initiales et corridors de déplacement (potentiels relatifs et chemins terrestres MVP).
 - [x] Générer des établissements, des capitales et une population initiale déterministes.
 - [x] Générer plusieurs États et répartir les cellules terrestres en territoires.
 - [x] Représenter séparément souveraineté, administration et contrôle effectif (valeurs initiales identiques).
@@ -190,4 +190,4 @@ Ces éléments restent dans la vision d'Asteria, mais ne bloquent pas la premiè
 
 ## État actuel
 
-La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. `generateStateGovernance` ajoute des régimes, six profils institutionnels et trois jalons historiques déterministes par État. La présence militaire distincte, les cultures/langues et la carte stratégique restent à construire.
+La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. `generateStateGovernance` ajoute des régimes, six profils institutionnels et trois jalons historiques déterministes par État. Les contrats spatiaux, les potentiels de ressources et les corridors terrestres vers les capitales sont maintenant générés de façon déterministe. La présence militaire distincte, les cultures/langues et la carte stratégique restent à construire.
