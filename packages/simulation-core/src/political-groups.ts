@@ -79,7 +79,6 @@ export function updatePoliticalGroups(
     const preferenceGap = economy.publicSpendingRate - group.preferredSpendingRate;
     const policyFit = 1 - Math.min(1, Math.abs(preferenceGap) / 0.18);
     const fiscalWeight = group.type === "economic_organizations" ? 0.65 : 0.35;
-    const policyWeight = 1 - fiscalWeight;
     const targetSatisfaction = policyFit * (1 - fiscalWeight) * 100 + fiscalHealth * fiscalWeight * 100;
     const rawChange = (targetSatisfaction - group.satisfaction) * 0.12;
     const satisfactionChange = Math.round(clamp(rawChange, -2.5, 2.5) * 10) / 10;
