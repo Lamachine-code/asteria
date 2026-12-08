@@ -20,3 +20,10 @@
 .economy-row b.positive{color:#83c2a1}
 .economy-row b.negative{color:#d98b80}
 @media(max-width:760px){.economy-row{padding:9px 1px;font-size:10px}.economy-row b{font-size:9px}}
+
+/* Keep the intelligence panel and its tab strip within the available desktop column. */
+.workspace{grid-template-columns:minmax(0,1fr) minmax(0,365px)}
+.intel-panel{width:100%;min-width:0}
+.panel-tabs{width:100%;min-width:0}
+.panel-tabs button{min-width:0;padding-left:0;padding-right:0;font-size:7px;letter-spacing:0;white-space:nowrap}
+@media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr) minmax(0,320px)}}
