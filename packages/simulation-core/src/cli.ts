@@ -4,6 +4,7 @@ import { analyzeWorldGeography } from "./world-diagnostics.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import { generateStateGovernance } from "./state-governance.js";
+import { buildSpatialWorld } from "./spatial-world.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
 const seedArg = process.argv.find((arg) => arg.startsWith("--seed="));
@@ -18,6 +19,7 @@ const world = generateWorld({ seed });
 const diagnostics = analyzeWorldGeography(world);
 const inhabited = populateWorld(world);
 const governance = generateStateGovernance(inhabited);
+const spatial = buildSpatialWorld(world, inhabited);
 
 console.log(`Asteria world generator ${world.generatorVersion}`);
 console.log(`Seed: ${world.seed}`);
@@ -26,6 +28,9 @@ console.log(`Plates: ${world.plates.length}`);
 console.log(`States: ${inhabited.states.length}`);
 console.log(`Settlements: ${inhabited.settlements.length}`);
 console.log(`Initial population: ${inhabited.totalPopulation.toLocaleString("en-US")}`);
+console.log(`Spatial regions: ${new Set(spatial.cells.map((cell) => cell.regionId)).size}`);
+console.log(`Resource deposits: ${spatial.resourceDeposits.length}`);
+console.log(`Movement corridors: ${spatial.movementCorridors.length}`);
 console.log("Political entities:");
 for (const state of inhabited.states) {
   const capital = inhabited.settlements.find((settlement) => settlement.id === state.capitalSettlementId)!;
