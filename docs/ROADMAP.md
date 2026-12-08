@@ -27,7 +27,7 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 
 ---
 
-## Phase 0 — socle technique et géographique (en cours)
+## Phase 0 — socle technique et géographique (socle suffisant pour le MVP)
 
 **But :** disposer d'un monde déterministe suffisant pour commencer la simulation, sans chercher à terminer la géologie avant le gameplay.
 
@@ -38,23 +38,24 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [x] Champs de croûte indépendants de la géométrie des plaques.
 - [x] Relief régional permettant des terres émergées et des croûtes submergées.
 - [x] Diagnostics quantitatifs initiaux.
-- [ ] Ajouter une vue explicite terre/mer au rendu de diagnostic si elle aide le développement.
-- [ ] Ajouter un minimum de données physiques dérivées : altitude, climat simplifié, eau douce et aptitude agricole.
-- [ ] Versionner la configuration et les données générées dans les sauvegardes.
+- [x] Données physiques minimales disponibles : altitude et climat dans les cellules ; eau douce et aptitude agricole dérivées pour la population initiale.
+- [ ] Versionner la configuration et les données générées dans les sauvegardes (pris en charge avec le système de sauvegarde, Phase 2).
 
 **Critère de sortie :** un seed génère un monde stable, indexable et persistant, avec suffisamment d'informations pour placer des populations, des ressources et des États.
 
 **Explicitement reporté :** simulation tectonique dans le temps, géologie physiquement détaillée, hotspots, érosion réaliste, hydrologie scientifique complète, optimisation de la topologie sphérique. La grille actuelle reste une représentation MVP ; son remplacement devra respecter une interface spatiale stable.
 
-## Phase 1 — monde habité et carte politique
+## Phase 1 — monde habité et carte politique (en cours)
 
 **But :** transformer la carte physique en un monde où il est possible de jouer.
 
 - [ ] Définir les contrats spatiaux stables : cellule/zone, voisinage, surface, position, territoire.
 - [ ] Générer des régions habitables, ressources initiales et corridors de déplacement.
-- [ ] Générer villes, établissements et populations initiales.
-- [ ] Générer États, frontières, capitales, régimes, institutions et histoires synthétiques cohérentes.
-- [ ] Séparer explicitement souveraineté, administration, contrôle effectif et présence militaire.
+- [x] Générer des établissements, des capitales et une population initiale déterministes.
+- [x] Générer plusieurs États et répartir les cellules terrestres en territoires.
+- [x] Représenter séparément souveraineté, administration et contrôle effectif (valeurs initiales identiques).
+- [ ] Ajouter régimes, institutions et histoires synthétiques cohérentes.
+- [ ] Ajouter la présence militaire comme couche distincte.
 - [ ] Définir cultures et langues comme données historiques et sociales, sans stéréotypes automatiques.
 - [ ] Construire la carte stratégique navigable et les fiches d'État/territoire.
 
@@ -188,4 +189,4 @@ Ces éléments restent dans la vision d'Asteria, mais ne bloquent pas la premiè
 
 ## État actuel
 
-Nous sommes à la **Phase 0**. Le générateur géographique 0.4.1 est un prototype fonctionnel et déterministe, pas un produit géologique terminé. Les diagnostics récemment ajoutés sont utiles, mais la validation morphologique exhaustive et les raffinements tectoniques ne sont plus des prérequis à l'implémentation du monde habité. Le prochain travail doit produire les premières entités jouables : territoires, villes, États et populations.
+La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. Les régimes, institutions, histoire, cultures/langues et la carte stratégique restent à construire.
