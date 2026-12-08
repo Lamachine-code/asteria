@@ -79,7 +79,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 1 saves by initializing economy data", () => {
     const initial = createNewSimulation("legacy-save-test");
-    const { economies: _economies, ...legacyState } = initial;
+    const { economies: _economies, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 1, savedAt: "2026-01-01T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
@@ -119,7 +119,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 2 saves by creating a player character", () => {
     const initial = createNewSimulation("version-two-migration-test");
-    const { player: _player, ...legacyState } = initial;
+    const { player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 2, savedAt: "2026-12-08T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
@@ -132,7 +132,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 3 saves by initializing political climates", () => {
     const initial = createNewSimulation("version-three-migration-test");
-    const { politicalClimates: _politicalClimates, ...legacyState } = initial;
+    const { politicalClimates: _politicalClimates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 3, savedAt: "2026-12-08T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
@@ -144,7 +144,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 4 saves by initializing political interest groups", () => {
     const initial = createNewSimulation("version-four-migration-test");
-    const { politicalGroups: _politicalGroups, ...legacyState } = initial;
+    const { politicalGroups: _politicalGroups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 4, savedAt: "2026-12-08T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
@@ -176,7 +176,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 5 saves by initializing persistent governance", () => {
     const initial = createNewSimulation("version-five-migration-test");
-    const { governance: _governance, ...legacyState } = initial;
+    const { governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 5, savedAt: "2026-12-08T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
@@ -188,7 +188,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 6 saves by initializing political parties", () => {
     const initial = createNewSimulation("version-six-migration-test");
-    const { politicalParties: _politicalParties, ...legacyState } = initial;
+    const { politicalParties: _politicalParties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 6, savedAt: "2026-12-08T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
@@ -201,7 +201,7 @@ describe("simulation runtime", () => {
 
   it("runs the first election cycle and installs the winning coalition", () => {
     const initial = setSimulationStatus(createNewSimulation("first-election-test"), "running");
-    const afterElection = advanceSimulation(initial, 1461);
+    const afterElection = advanceSimulation(initial, 1492);
     const elected = afterElection.elections.filter((entry) => entry.electionEligible);
     expect(elected.length).toBeGreaterThan(0);
     expect(elected.every((entry) => entry.lastElectionDay === 1461)).toBe(true);
