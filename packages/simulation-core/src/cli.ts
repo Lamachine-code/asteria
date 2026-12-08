@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { analyzeWorldGeography } from "./world-diagnostics.js";
 import { generateWorld } from "./world-generator.js";
+import { populateWorld } from "./inhabited-world.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
 const seedArg = process.argv.find((arg) => arg.startsWith("--seed="));
@@ -14,11 +15,20 @@ const outputPath = resolve(
 
 const world = generateWorld({ seed });
 const diagnostics = analyzeWorldGeography(world);
+const inhabited = populateWorld(world);
 
 console.log(`Asteria world generator ${world.generatorVersion}`);
 console.log(`Seed: ${world.seed}`);
 console.log(`Grid: ${world.config.width} × ${world.config.height} (${world.cells.length} cells)`);
 console.log(`Plates: ${world.plates.length}`);
+console.log(`States: ${inhabited.states.length}`);
+console.log(`Settlements: ${inhabited.settlements.length}`);
+console.log(`Initial population: ${inhabited.totalPopulation.toLocaleString("en-US")}`);
+console.log("Political entities:");
+for (const state of inhabited.states) {
+  const capital = inhabited.settlements.find((settlement) => settlement.id === state.capitalSettlementId)!;
+  console.log(`  ${state.name}: capital ${capital.name}, ${state.sovereignCellIds.length} cells, ${state.population.toLocaleString("en-US")} inhabitants`);
+}
 console.log(`Land: ${(world.summary.landFraction * 100).toFixed(1)}%`);
 console.log(`Ocean: ${(world.summary.oceanFraction * 100).toFixed(1)}%`);
 console.log(`Continental crust: ${(world.summary.continentalCrustFraction * 100).toFixed(1)}%`);
