@@ -14,7 +14,7 @@ import { initializePoliticalGroups, updatePoliticalGroups } from "./political-gr
 import type { PoliticalInterestGroup } from "./political-groups.js";
 import { initializePoliticalParties, updatePoliticalParties } from "./political-parties.js";
 import type { PoliticalParty } from "./political-parties.js";
-import { initializeElectionSystems, resolveDueElections } from "./elections.js";
+import { initializeElectionSystems, refreshElectionSystems, resolveDueElections } from "./elections.js";
 import type { StateElectionSystem } from "./elections.js";
 import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
 import type { StateGovernance } from "./state-governance.js";
@@ -223,6 +223,7 @@ export function advanceSimulation(
       const previousParties = politicalParties;
       const partyUpdate = updatePoliticalParties(politicalParties, politicalClimates, groupUpdate.stateSignals);
       politicalParties = partyUpdate.parties;
+      elections = refreshElectionSystems(elections, politicalParties);
       for (const party of politicalParties) {
         const previous = previousParties.find((entry) => entry.id === party.id);
         if (previous && party.status === "governing" && Math.abs(party.support - previous.support) >= 1) {
