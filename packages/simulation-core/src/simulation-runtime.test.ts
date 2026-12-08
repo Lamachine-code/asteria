@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  advanceSimulation, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
+  serializeSaveGame, setSimulationSpeed, setSimulationStatus
+} from "./simulation-runtime.js";
+
+describe("simulation runtime", () => {
+  it("creates the same initial world for the same seed", () => {
+    const a = createNewSimulation("runtime-test");
+    const b = createNewSimulation("runtime-test");
+    expect(a.world.cells).toEqual(b.world.cells);
+    expect(a.inhabited.states).toEqual(b.inhabited.states);
+    expect(a.date).toBe("2000-01-01T00:00:00.000Z");
+    expect(a.status).toBe("paused");
+  });
+
+  it("does not advance while paused and advances when running", () => {
+    const initial = createNewSimulation("clock-test");
+    expect(advanceSimulation(initial, 5)).toBe(initial);
+    const running = setSimulationStatus(initial, "running");
+    const advanced = advanceSimulation(running, 5);
+    expect(advanced.day).toBe(5);
+    expect(advanced.date).toBe("2000-01-06T00:00:00.000Z");
+  });
+
+  it("processes monthly and annual checkpoints", () => {
+    const initial = setSimulationStatus(createNewSimulation("calendar-test"), "running");
+    const advanced = advanceSimulation(initial, 366);
+    expect(advanced.journal.some((entry) => entry.title === "Point mensuel")).toBe(true);
+    expect(advanced.journal.some((entry) => entry.title === "Bilan annuel")).toBe(true);
+    expect(advanced.day).toBe(366);
+  });
+
+  it("processes scheduled events on their due day", () => {
+    const initial = setSimulationStatus(createNewSimulation("event-test"), "running");
+    const scheduled = scheduleSimulationEvent(initial, {
+      dueDay: 3, type: "player_order", title: "Ordre exécuté", description: "Une action arrive à échéance."
+    });
+    const before = advanceSimulation(scheduled, 2);
+    expect(before.journal.some((entry) => entry.title === "Ordre exécuté")).toBe(false);
+    const after = advanceSimulation(before, 1);
+    expect(after.journal.some((entry) => entry.title === "Ordre exécuté")).toBe(true);
+    expect(after.scheduledEvents).toHaveLength(0);
+  });
+
+  it("round-trips saves and resumes deterministically", () => {
+    const initial = setSimulationStatus(createNewSimulation("save-test"), "running");
+    const progressed = advanceSimulation(initial, 40);
+    const restored = parseSaveGame(serializeSaveGame(progressed, "2026-12-08T00:00:00.000Z"));
+    expect(restored.day).toBe(progressed.day);
+    expect(restored.world.cells).toEqual(progressed.world.cells);
+    expect(advanceSimulation(restored, 20)).toEqual(advanceSimulation(progressed, 20));
+  });
+
+  it("validates speed and rejects malformed saves", () => {
+    const initial = createNewSimulation("validation-test");
+    expect(setSimulationSpeed(initial, 4).speed).toBe(4);
+    expect(() => setSimulationSpeed(initial, 3 as 1)).toThrow();
+    expect(() => parseSaveGame("{")).toThrow();
+    expect(() => parseSaveGame("{}")).toThrow();
+  });
+});
