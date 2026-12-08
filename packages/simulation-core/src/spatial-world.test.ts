@@ -7,7 +7,7 @@ import {
 
 describe("spatial world", () => {
   it("returns cardinal neighbors with horizontal wrap and polar boundaries", () => {
-    expect(getCellNeighbors(0, 8, 4)).toEqual([8, 7, 1]);
+    expect(getCellNeighbors(0, 8, 4)).toEqual([7, 1, 8]);
     expect(getCellNeighbors(9, 8, 4)).toEqual([1, 8, 10, 17]);
     expect(() => getCellNeighbors(32, 8, 4)).toThrow(RangeError);
   });
