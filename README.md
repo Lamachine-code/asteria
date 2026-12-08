@@ -4,20 +4,26 @@ A browser-first, single-player geopolitical simulation built around a living, ru
 
 ## Core principle
 
-The simulation engine is authoritative. It owns world state, validates actions and computes consequences. Language models may interpret intentions and assist selected strategic decisions, but they never directly mutate the simulation state.
+The simulation engine is the source of truth. It owns world state, validates actions and computes consequences. Language models may interpret intentions and assist selected strategic decisions, but they never directly mutate the simulation state.
 
-## Development status
+## Development direction
 
-Milestone 0 — technical foundation.
+The priority is a playable end-to-end MVP, not perfecting isolated prototypes. The MVP will let a player embody an individual political actor, govern within real institutional and social constraints, interact with autonomous states, experience political and economic consequences, and save/resume a persistent world.
 
-- Deterministic seeded randomness
-- First geographic world-generation prototype
-- Tests for reproducibility and geographic invariants
-- Architecture and development roadmap
+The MVP includes simplified but functional versions of the core domains: geography and political map, population and society, institutions and politics, economy, diplomacy, security/conflict, autonomous actors, time progression and persistence. Advanced simulation depth is explicitly staged after the first playable release.
+
+## Current status
+
+- Repository and initial simulation-core structure established.
+- Deterministic seeded randomness implemented.
+- Geographic generator prototype 0.4.1 implemented and tested by the developer.
+- Quantitative geography diagnostics implemented.
+- Roadmap refocused around concrete milestones and a playable MVP.
+- Current phase: complete only the minimum world-generation data needed to create territories, settlements, states and populations; then begin the inhabited political world.
+
+See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
 
 ## Requirements
 
 - Node.js 22+
 - pnpm 9+
-
-See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
