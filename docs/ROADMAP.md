@@ -80,7 +80,8 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 
 **But :** faire émerger les contraintes humaines et politiques.
 
-- [x] Première évolution démographique annuelle par État, répartie dans les établissements (croissance naturelle agrégée MVP).\n- [ ] Population par groupes/cohortes avec natalité, mortalité et migration simplifiées.
+- [x] Première évolution démographique annuelle par État, répartie dans les établissements (croissance naturelle agrégée MVP).
+- [ ] Population par groupes/cohortes avec natalité, mortalité et migration simplifiées.
 - [ ] Emploi, revenus, niveau de vie, santé et éducation sous forme de variables jouables.
 - [ ] Groupes sociaux avec intérêts, besoins, confiance, satisfaction et capacité de mobilisation.
 - [ ] Institutions : gouvernement, administration, justice, police, armée et services publics.
