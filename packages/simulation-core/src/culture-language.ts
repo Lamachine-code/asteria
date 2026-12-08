@@ -92,12 +92,14 @@ export function generateCulturalWorld(
   const communityCount = Math.min(settlements.length, Math.max(3, Math.ceil(settlements.length / 18)));
   const languageCount = Math.min(settlements.length, Math.max(3, Math.ceil(communityCount * 0.8)));
 
-  const communityCenters = Array.from({ length: communityCount }, () =>
-    settlements[random.int(0, settlements.length)]!.cellId
-  );
-  const languageCenters = Array.from({ length: languageCount }, () =>
-    settlements[random.int(0, settlements.length)]!.cellId
-  );
+  const shuffledSettlements = [...settlements];
+  for (let index = shuffledSettlements.length - 1; index > 0; index -= 1) {
+    const swapIndex = random.int(0, index + 1);
+    [shuffledSettlements[index], shuffledSettlements[swapIndex]] =
+      [shuffledSettlements[swapIndex]!, shuffledSettlements[index]!];
+  }
+  const communityCenters = shuffledSettlements.slice(0, communityCount).map((entry) => entry.cellId);
+  const languageCenters = shuffledSettlements.slice(0, languageCount).map((entry) => entry.cellId);
 
   const usedNames = new Set<string>();
   const communitiesMeta = Array.from({ length: communityCount }, (_, index) => ({
@@ -122,8 +124,8 @@ export function generateCulturalWorld(
 
     communitySettlementIds[communityIndex]!.push(settlement.id);
     languageSettlementIds[languageIndex]!.push(settlement.id);
-    communityPopulation[communityIndex]! += settlement.population;
-    languageSpeakers[languageIndex]! += settlement.population;
+    communityPopulation[communityIndex] = communityPopulation[communityIndex]! + settlement.population;
+    languageSpeakers[languageIndex] = languageSpeakers[languageIndex]! + settlement.population;
 
     const communityState = communityByState[communityIndex]!;
     communityState[settlement.stateId] = (communityState[settlement.stateId] ?? 0) + settlement.population;
