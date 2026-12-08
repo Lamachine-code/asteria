@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateStateGovernance } from "./state-governance.js";
 import { estimatePolicyEffectiveness } from "./player-agency.js";
+import { generateStateGovernance } from "./state-governance.js";
 import {
   advanceSimulation, applyPlayerPolicy, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
   serializeSaveGame, setSimulationSpeed, setSimulationStatus
@@ -79,8 +80,9 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(5);
+    expect(restored.schemaVersion).toBe(6);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
+    expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
 
   it("applies a player fiscal directive and records its political consequences", () => {
@@ -102,6 +104,8 @@ describe("simulation runtime", () => {
     expect(monthEnd.politicalClimates).toHaveLength(initial.inhabited.states.length);
     expect(monthEnd.politicalClimates.find((entry) => entry.stateId === stateId)?.lastMonthlyApprovalChange).not.toBeUndefined();
     expect(monthEnd.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
+    expect(monthEnd.governance).toHaveLength(initial.inhabited.states.length);
+    expect(monthEnd.governance).not.toEqual(initial.governance);
     expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
   });
 
@@ -140,6 +144,25 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(5);
     expect(restored.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
+    expect(restored.governance).toHaveLength(initial.inhabited.states.length);
+  });
+
+
+  it("evolves institutional profiles gradually after monthly political and fiscal updates", () => {
+    const initial = setSimulationStatus(createNewSimulation("institutional-drift-test"), "running");
+    const afterMonth = advanceSimulation(initial, 31);
+    expect(afterMonth.governance).toHaveLength(initial.governance.length);
+    expect(afterMonth.governance).not.toEqual(initial.governance);
+    for (const state of afterMonth.governance) {
+      for (const institution of state.institutions) {
+        expect(institution.capacity).toBeGreaterThanOrEqual(0);
+        expect(institution.capacity).toBeLessThanOrEqual(1);
+        expect(institution.autonomy).toBeGreaterThanOrEqual(0);
+        expect(institution.autonomy).toBeLessThanOrEqual(1);
+        expect(institution.legitimacy).toBeGreaterThanOrEqual(0);
+        expect(institution.legitimacy).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it("validates speed and rejects malformed saves", () => {
