@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { generateStateGovernance } from "../../../packages/simulation-core/src/state-governance";
 import { estimatePolicyEffectiveness } from "../../../packages/simulation-core/src/player-agency";
 import { generateMilitaryPresence } from "../../../packages/simulation-core/src/military-presence";
 import { generateCulturalWorld } from "../../../packages/simulation-core/src/culture-language";
