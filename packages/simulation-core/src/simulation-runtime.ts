@@ -12,9 +12,11 @@ import { initializePoliticalClimates, updatePoliticalClimates } from "./politica
 import type { StatePoliticalClimate } from "./political-climate.js";
 import { initializePoliticalGroups, updatePoliticalGroups } from "./political-groups.js";
 import type { PoliticalInterestGroup } from "./political-groups.js";
+import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
+import type { StateGovernance } from "./state-governance.js";
 
-export const SAVE_SCHEMA_VERSION = 5;
-export const SIMULATION_ENGINE_VERSION = "0.5.0";
+export const SAVE_SCHEMA_VERSION = 6;
+export const SIMULATION_ENGINE_VERSION = "0.6.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -55,6 +57,7 @@ export interface SimulationState {
   readonly player: PlayerCharacter;
   readonly politicalClimates: readonly StatePoliticalClimate[];
   readonly politicalGroups: readonly PoliticalInterestGroup[];
+  readonly governance: readonly StateGovernance[];
   readonly scheduledEvents: readonly ScheduledSimulationEvent[];
   readonly journal: readonly SimulationJournalEntry[];
 }
@@ -109,6 +112,7 @@ export function createNewSimulation(seed: string): SimulationState {
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
+    governance: generateStateGovernance(inhabited),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -131,7 +135,7 @@ export function setSimulationSpeed(
 
 /** Applies a validated player policy and records its immediate political decision. */
 export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAction): SimulationState {
-  const governance = generateStateGovernance(state.inhabited).find((entry) => entry.stateId === state.player.stateId);
+  const governance = state.governance.find((entry) => entry.stateId === state.player.stateId);
   if (!governance) throw new Error("The player government is unavailable");
   const result = enactPlayerPolicy(state.player, state.economies, governance, action);
   const direction = result.newRate > result.previousRate ? "augmentées" : "réduites";
@@ -183,6 +187,7 @@ export function advanceSimulation(
   let player = state.player;
   let politicalClimates = state.politicalClimates;
   let politicalGroups = state.politicalGroups;
+  let governance = state.governance;
   let remaining = [...state.scheduledEvents];
 
   for (let step = 0; step < days; step += 1) {
@@ -203,6 +208,7 @@ export function advanceSimulation(
       politicalGroups = groupUpdate.groups;
       const politicalUpdate = updatePoliticalClimates(politicalClimates, economies, groupUpdate.stateSignals);
       politicalClimates = politicalUpdate.climates;
+      governance = updateInstitutionalGovernance(governance, politicalClimates, economies);
       const playerReaction = politicalUpdate.changes.find((entry) => entry.stateId === player.stateId);
       if (playerReaction && Math.abs(playerReaction.approvalChange) >= 0.1) {
         const direction = playerReaction.approvalChange > 0 ? "progresse" : "recule";
@@ -293,7 +299,7 @@ export function parseSaveGame(serialized: string): SimulationState {
       ? state.politicalGroups
       : initializePoliticalGroups(state.inhabited as unknown as InhabitedWorld)
   };
-  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups)) {
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.governance)) {
     throw new Error("Save file is missing state economy data");
   }
   return migrated as unknown as SimulationState;
