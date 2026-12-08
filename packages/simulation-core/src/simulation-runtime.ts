@@ -297,7 +297,10 @@ export function parseSaveGame(serialized: string): SimulationState {
       : initializePoliticalClimates(state.inhabited as unknown as InhabitedWorld),
     politicalGroups: Array.isArray(state.politicalGroups)
       ? state.politicalGroups
-      : initializePoliticalGroups(state.inhabited as unknown as InhabitedWorld)
+      : initializePoliticalGroups(state.inhabited as unknown as InhabitedWorld),
+    governance: Array.isArray(state.governance)
+      ? state.governance
+      : generateStateGovernance(state.inhabited as unknown as InhabitedWorld)
   };
   if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.governance)) {
     throw new Error("Save file is missing state economy data");
