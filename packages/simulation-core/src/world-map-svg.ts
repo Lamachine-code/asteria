@@ -1,5 +1,7 @@
 import type { GeneratedWorld, GeographicCell } from "./world.js";
 
+const CRUST_COLORS = { continental: "#8a9a5b", oceanic: "#1d5b83" } as const;
+
 const PLATE_COLORS = [
   "#e76f51", "#2a9d8f", "#e9c46a", "#457b9d", "#9b5de5", "#f15bb5",
   "#00bbf9", "#80b918", "#ff9f1c", "#6d597a", "#588157", "#bc6c25",
@@ -58,7 +60,8 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   const y1 = 34;
   const y2 = y1 + panelTop + height + gap;
   const y3 = y2 + panelTop + height + gap;
-  const legendY = y3 + panelTop + height + 22;
+  const y4 = y3 + panelTop + height + gap;
+  const legendY = y4 + panelTop + height + 22;
   const totalHeight = legendY + 22;
   const boundaries = world.cells.filter((cell) => cell.tectonicBoundary !== "none");
   const boundaryLegend = [
@@ -69,7 +72,9 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
 
   const platePanel = panel("TECTONIC PLATES", world, cellSize,
     (cell) => PLATE_COLORS[cell.plateId % PLATE_COLORS.length]!);
-  const elevationPanel = panel("ELEVATION / CONTINENTS", world, cellSize,
+  const crustPanel = panel("CONTINENTAL / OCEANIC CRUST", world, cellSize,
+    (cell) => CRUST_COLORS[cell.crust]);
+  const elevationPanel = panel("ELEVATION / BATHYMETRY", world, cellSize,
     (cell) => elevationColor(cell, world.config.seaLevel));
 
   const boundaryCells = new Set(boundaries.map((cell) => cell.id));
@@ -99,8 +104,9 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   <text x="0" y="18" class="main-title">ASTERIA — WORLD GENERATION ${world.generatorVersion}</text>
   <text x="0" y="31" class="subtitle">Seed: ${escapeXml(world.seed)} · ${world.config.plateCount} plates · Land ${(world.summary.landFraction * 100).toFixed(1)}%</text>
   <g transform="translate(0 ${y1})">${platePanel}</g>
-  <g transform="translate(0 ${y2})">${elevationPanel}</g>
-  <g transform="translate(0 ${y3})">${boundaryPanel}</g>
+  <g transform="translate(0 ${y2})">${crustPanel}</g>
+  <g transform="translate(0 ${y3})">${elevationPanel}</g>
+  <g transform="translate(0 ${y4})">${boundaryPanel}</g>
   <g transform="translate(0 ${legendY})">${legend}</g>
 </svg>`;
 }
