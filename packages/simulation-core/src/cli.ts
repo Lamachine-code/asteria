@@ -8,6 +8,7 @@ import { buildSpatialWorld } from "./spatial-world.js";
 import { generateMilitaryPresence } from "./military-presence.js";
 import { generateCulturalWorld } from "./culture-language.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
+import { renderStrategicMapSvg } from "./strategic-map-svg.js";
 
 const seedArg = process.argv.find((arg) => arg.startsWith("--seed="));
 const exportArg = process.argv.find((arg) => arg.startsWith("--export="));
@@ -84,4 +85,9 @@ for (const [type, value] of Object.entries(diagnostics.meanElevationByBoundary))
 
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, renderWorldMapSvg(world), "utf8");
-console.log(`Map exported: ${outputPath}`);
+const politicalMapPath = outputPath.toLowerCase().endsWith(".svg")
+  ? outputPath.slice(0, -4) + "-political.svg"
+  : outputPath + "-political.svg";
+await writeFile(politicalMapPath, renderStrategicMapSvg(world, inhabited), "utf8");
+console.log(`Geography map exported: ${outputPath}`);
+console.log(`Strategic political map exported: ${politicalMapPath}`);
