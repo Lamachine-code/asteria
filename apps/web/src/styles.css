@@ -20,3 +20,8 @@
 .economy-row b.positive{color:#83c2a1}
 .economy-row b.negative{color:#d98b80}
 @media(max-width:760px){.economy-row{padding:9px 1px;font-size:10px}.economy-row b{font-size:9px}}
+
+
+.policy-actions{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}
+.policy-actions .control{flex:1;min-width:120px;text-align:center;border-color:#806e4d;color:#e3c98f}
+.policy-actions .control:disabled{opacity:.35;cursor:not-allowed}
