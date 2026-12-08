@@ -5,9 +5,11 @@ import type { GeneratedWorld } from "./world.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
+import { initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
+import type { PlayerCharacter } from "./player-agency.js";
 
-export const SAVE_SCHEMA_VERSION = 2;
-export const SIMULATION_ENGINE_VERSION = "0.2.0";
+export const SAVE_SCHEMA_VERSION = 3;
+export const SIMULATION_ENGINE_VERSION = "0.3.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -45,6 +47,7 @@ export interface SimulationState {
   readonly world: GeneratedWorld;
   readonly inhabited: InhabitedWorld;
   readonly economies: readonly StateEconomy[];
+  readonly player: PlayerCharacter;
   readonly scheduledEvents: readonly ScheduledSimulationEvent[];
   readonly journal: readonly SimulationJournalEntry[];
 }
@@ -96,6 +99,7 @@ export function createNewSimulation(seed: string): SimulationState {
     world,
     inhabited,
     economies: initializeStateEconomies(inhabited),
+    player: initializePlayer(inhabited),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -146,6 +150,7 @@ export function advanceSimulation(
   let journal = [...state.journal];
   let inhabited = state.inhabited;
   let economies = state.economies;
+  let player = state.player;
   let remaining = [...state.scheduledEvents];
 
   for (let step = 0; step < days; step += 1) {
@@ -161,6 +166,7 @@ export function advanceSimulation(
     if (date.getUTCDate() === 1) {
       const budget = closeMonthlyBudgets(inhabited, economies);
       economies = budget.economies;
+      player = recoverMonthlyPoliticalCapital(player);
       const balance = budget.budgetEvents.reduce((sum, entry) => sum + entry.balance, 0);
       const deficits = budget.budgetEvents.filter((entry) => entry.balance < 0).length;
       journal = appendJournal(journal, createEntry(day, "economy", "Clôture budgétaire mensuelle", `Solde public agrégé : ${Math.round(balance).toLocaleString("fr-FR")} crédits ; ${deficits} État(s) sur ${budget.budgetEvents.length} enregistrent un déficit ce mois-ci. Les déficits épuisent les réserves avant d'alimenter la dette.`));
@@ -180,6 +186,7 @@ export function advanceSimulation(
     date: dateAtDay(day),
     inhabited,
     economies,
+    player,
     rngState: rng.getState(),
     scheduledEvents: remaining,
     journal
@@ -204,13 +211,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -232,9 +239,12 @@ export function parseSaveGame(serialized: string): SimulationState {
     engineVersion: SIMULATION_ENGINE_VERSION,
     economies: Array.isArray(state.economies)
       ? state.economies
-      : initializeStateEconomies(state.inhabited as unknown as InhabitedWorld)
+      : initializeStateEconomies(state.inhabited as unknown as InhabitedWorld),
+    player: isRecord(state.player)
+      ? state.player
+      : initializePlayer(state.inhabited as unknown as InhabitedWorld)
   };
-  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0) {
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player)) {
     throw new Error("Save file is missing state economy data");
   }
   return migrated as unknown as SimulationState;
