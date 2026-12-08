@@ -13,8 +13,9 @@
 - [x] Derive first-order convergent, divergent and transform boundary effects.
 - [x] Integrate tectonic stress into cell elevation.
 - [x] Decouple continental/oceanic crust distribution from tectonic plate geometry (0.4.0 prototype).
+- [x] Decouple emergent land from crust type with independent regional relief (0.4.1 prototype).
 - [x] Validate the first tectonic output and identify continental/relief shortcomings.
-- [ ] Validate independent crust fields and continent morphology across diverse seeds/resolutions.
+- [ ] Validate independent crust fields, coastlines, and continent morphology across diverse seeds/resolutions.
 - [ ] Improve tectonic realism further: time-evolving plates, hotspot chains and physically richer subduction/rift systems.
 - [ ] Climate, precipitation, rivers, lakes and biomes.
 - [ ] Freshwater, arable land, ecological productivity and resource deposits.
