@@ -104,12 +104,13 @@ export function updatePoliticalParties(
     const group = groupsByState.get(stateId);
     const groupMood = group ? (group.weightedSatisfaction - 50) / 50 : 0;
     const approvalMood = (climate.governmentApproval - 50) / 50;
-    const currentGovernment = members.find((entry) => entry.status === "governing");
-    const currentSupport = currentGovernment?.support ?? 0;
+    const currentSupport = members.filter((entry) => entry.status === "governing").reduce((sum, entry) => sum + entry.support, 0);
     const desiredGovernment = clamp(34 + approvalMood * 18 + groupMood * 7, 12, 68);
     const shift = clamp((desiredGovernment - currentSupport) * 0.08, -1.5, 1.5);
     const next = members.map((party) => {
-      const delta = party.status === "governing" ? shift : -shift * party.support / Math.max(1, 100 - currentSupport);
+      const delta = party.status === "governing"
+        ? shift * party.support / Math.max(1, currentSupport)
+        : -shift * party.support / Math.max(1, 100 - currentSupport);
       const support = round1(clamp(party.support + delta, 2, 90));
       const mobilizationFactor = party.status === "restricted" ? 0.35 : 1;
       const mobilization = round1(clamp(
