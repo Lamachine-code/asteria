@@ -152,6 +152,7 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 **But :** assembler les systèmes dans une expérience complète plutôt que multiplier les prototypes isolés.
 
 - [ ] Interface navigateur : carte, panneau politique, économie, diplomatie, population et journal.
+- [ ] Interface responsive PC/mobile : navigation adaptée, interactions souris/tactile, panneaux repliables et parité fonctionnelle entre formats.
 - [ ] Création de partie, sélection du personnage/scénario et paramètres initiaux.
 - [ ] Ordres, notifications, pause, vitesse et progression temporelle.
 - [ ] Sauvegarder, charger et reprendre une partie.
