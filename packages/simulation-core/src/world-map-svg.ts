@@ -92,7 +92,7 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}">
   <title>Asteria world geography — ${escapeXml(world.seed)}</title>
-  <desc>Procedural map showing tectonic plates, elevation and plate boundaries.</desc>
+  <desc>Procedural map showing tectonic plates, independent crust distribution, elevation and plate boundaries.</desc>
   <style>
     text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#e8eef4}
     .main-title{font-size:18px;font-weight:700}
