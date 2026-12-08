@@ -55,7 +55,7 @@ export function estimatePolicyEffectiveness(governance: StateGovernance, governi
 
 /** A finance minister's directive is filtered through the state's legal and administrative capacity. */
 export function enactPlayerPolicy(
-  player: PlayerCharacter, economies: readonly StateEconomy[], governance: StateGovernance, action: PlayerPolicyAction, governingSupport = 50
+  player: PlayerCharacter, economies: readonly StateEconomy[], governance: StateGovernance, action: PlayerPolicyAction, governingSupport = 50, coalitionStability = 60
 ): PlayerPolicyResult {
   if (player.politicalCapital < POLICY_COST) {
     throw new Error("Insufficient political capital to enact this policy");
@@ -65,7 +65,7 @@ export function enactPlayerPolicy(
 
   if (governance.stateId !== player.stateId) throw new Error("The supplied institutions do not belong to the player state");
   const direction = action === "increase_public_spending" ? 1 : -1;
-  const implementationRate = estimatePolicyEffectiveness(governance, governingSupport);
+  const implementationRate = estimatePolicyEffectiveness(governance, governingSupport, coalitionStability);
   const nextRate = Math.round((target.publicSpendingRate + direction * POLICY_STEP * implementationRate) * 10_000) / 10_000;
   if (nextRate < MIN_SPENDING_RATE || nextRate > MAX_SPENDING_RATE) {
     throw new RangeError("The requested spending adjustment exceeds the permitted policy range");
