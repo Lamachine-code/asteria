@@ -52,6 +52,35 @@ describe("simulation runtime", () => {
     expect(advanceSimulation(restored, 20)).toEqual(advanceSimulation(progressed, 20));
   });
 
+
+  it("applies monthly fiscal updates and annual demographic growth", () => {
+    const initial = setSimulationStatus(createNewSimulation("living-world-test"), "running");
+    const beforePopulation = initial.inhabited.totalPopulation;
+    const beforeEconomies = initial.economies;
+    const afterMonth = advanceSimulation(initial, 31);
+    expect(afterMonth.economies).not.toEqual(beforeEconomies);
+    expect(afterMonth.journal.some((entry) => entry.category === "economy")).toBe(true);
+    const afterYear = advanceSimulation(initial, 366);
+    expect(afterYear.inhabited.totalPopulation).toBeGreaterThan(beforePopulation);
+    expect(afterYear.inhabited.states.every((state) =>
+      afterYear.inhabited.settlements.filter((entry) => entry.stateId === state.id)
+        .reduce((sum, entry) => sum + entry.population, 0) === state.population
+    )).toBe(true);
+    expect(afterYear.journal.some((entry) => entry.category === "society")).toBe(true);
+  });
+
+  it("migrates version 1 saves by initializing economy data", () => {
+    const initial = createNewSimulation("legacy-save-test");
+    const legacy = {
+      format: "asteria-save", schemaVersion: 1, savedAt: "2026-01-01T00:00:00.000Z",
+      state: { ...initial, schemaVersion: 1, engineVersion: "0.1.0" }
+    };
+    delete (legacy.state as Partial<typeof initial>).economies;
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(2);
+    expect(restored.economies).toHaveLength(initial.inhabited.states.length);
+  });
+
   it("validates speed and rejects malformed saves", () => {
     const initial = createNewSimulation("validation-test");
     expect(setSimulationSpeed(initial, 4).speed).toBe(4);
