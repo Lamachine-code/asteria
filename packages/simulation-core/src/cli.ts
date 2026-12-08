@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { analyzeWorldGeography } from "./world-diagnostics.js";
 import { generateWorld } from "./world-generator.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
@@ -12,6 +13,7 @@ const outputPath = resolve(
 );
 
 const world = generateWorld({ seed });
+const diagnostics = analyzeWorldGeography(world);
 
 console.log(`Asteria world generator ${world.generatorVersion}`);
 console.log(`Seed: ${world.seed}`);
@@ -27,6 +29,20 @@ for (const [type, count] of Object.entries(world.summary.boundaryCounts)) {
 console.log("Biomes:");
 for (const [biome, count] of Object.entries(world.summary.biomeCounts)) {
   console.log(`  ${biome.padEnd(12)} ${count}`);
+}
+
+console.log("Geography diagnostics:");
+console.log(`  land components                  ${diagnostics.landComponents.count}`);
+console.log(`  largest land component           ${(diagnostics.landComponents.largestAreaFraction * 100).toFixed(1)}% of land`);
+console.log(`  small land components             ${diagnostics.landComponents.smallComponentCount} (< ${(diagnostics.landComponents.smallComponentThreshold * 100).toFixed(1)}% of world each)`);
+console.log(`  coastline                         ${Math.round(diagnostics.coastlineLengthKm).toLocaleString("en-US")} km`);
+console.log(`  submerged continental crust       ${(diagnostics.submergedContinentalCrustFraction * 100).toFixed(1)}%`);
+console.log(`  emergent oceanic crust            ${(diagnostics.emergentOceanicCrustFraction * 100).toFixed(1)}%`);
+console.log(`  mean land elevation above sea     ${diagnostics.meanLandElevationAboveSeaLevel.toFixed(3)}`);
+console.log(`  mean ocean depth below sea        ${diagnostics.meanOceanDepthBelowSeaLevel.toFixed(3)}`);
+console.log("Mean elevation by boundary:");
+for (const [type, value] of Object.entries(diagnostics.meanElevationByBoundary)) {
+  console.log(`  ${type.padEnd(12)} ${value === null ? "n/a" : value.toFixed(3)}`);
 }
 
 await mkdir(dirname(outputPath), { recursive: true });
