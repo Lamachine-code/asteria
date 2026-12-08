@@ -320,7 +320,7 @@ export function generateWorld(
       cells.push({
         id, column, row,
         longitude: ((column + 0.5) / config.width) * 360 - 180,
-        latitude, elevation, temperature, moisture, biome, areaWeight,
+        latitude, elevation, temperature, moisture, biome, crust, areaWeight,
         plateId, tectonicBoundary: boundary.type, tectonicStress: boundary.stress
       });
     }
