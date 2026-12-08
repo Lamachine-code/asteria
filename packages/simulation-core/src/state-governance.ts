@@ -112,7 +112,7 @@ export function generateStateGovernance(world: InhabitedWorld): readonly StateGo
     const reformYearsAgo = random.int(2, Math.max(3, Math.min(36, settlementYearsAgo - 1)));
     const regimeLabel = REGIME_LABELS[regime];
 
-    const history: HistoricalEvent[] = [
+    const history = ([
       {
         id: `${state.id}-history-founding`,
         yearsAgo: foundingYearsAgo,
@@ -134,7 +134,7 @@ export function generateStateGovernance(world: InhabitedWorld): readonly StateGo
         title: "Réforme institutionnelle",
         description: `Une réforme a modifié le fonctionnement de plusieurs institutions publiques de ${state.name}.`
       }
-    ].sort((a, b) => b.yearsAgo - a.yearsAgo);
+    ] satisfies HistoricalEvent[]).sort((a, b) => b.yearsAgo - a.yearsAgo);
 
     return { stateId: state.id, regime, institutions, history };
   });
