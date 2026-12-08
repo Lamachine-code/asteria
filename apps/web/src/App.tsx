@@ -65,7 +65,6 @@ export default function App() {
     for (const state of inhabited.states) for (const cellId of state.sovereignCellIds) owners.set(cellId, state);
     return owners;
   }, [inhabited]);
-  const settlementByCell = useMemo(() => new Map<number, Settlement>(inhabited.settlements.map((entry) => [entry.cellId, entry])), [inhabited]);
   const totalMilitary = military.reduce((sum, entry) => sum + entry.totalPersonnel, 0);
 
   const chooseCell = (cellId: number) => {
