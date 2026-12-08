@@ -95,14 +95,16 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 
 **But :** rendre possible une première expérience politique complète.
 
-- [ ] Le joueur incarne une personne, pas un État omnipotent.
-- [ ] Fonctions, pouvoirs légaux, influence informelle, ressources et limites clairement définis.
-- [ ] Politiques publiques, budgets, nominations et directives.
+- [x] Première incarnation individuelle : le joueur commence comme ministre des finances d’un État déterminé et dispose d’un capital politique personnel.
+- [x] Première limite d’autorité : les directives du joueur ne modifient que les finances de son propre État ; le capital politique limite leur fréquence.
+- [x] Première politique exécutable : ajustement de l’enveloppe de dépenses publiques par pas de 1 point de PIB, avec coût politique et effet à la prochaine clôture mensuelle.
+- [ ] Fonctions et pouvoirs légaux différenciés selon le régime, influence informelle, ressources et limites plus complètes.
+- [ ] Politiques publiques étendues, budgets détaillés, nominations et directives.
 - [ ] Partis, élections, mandats, coalitions, opposition et sondages simplifiés.
 - [ ] Promesses, déclarations et crédibilité politique.
 - [ ] Protestations, grèves, crises gouvernementales, répression, coups d'État et changements constitutionnels dans un modèle MVP.
 - [ ] Perte de fonction/pouvoir et possibilité de continuer comme autre acteur influent.
-- [ ] Interface politique : gouvernement, popularité, groupes sociaux, institutions, agenda et événements.
+- [ ] Interface politique : gouvernement, popularité, groupes sociaux, institutions, agenda et événements (premier panneau de décision intégré à Économie).
 
 **Critère de sortie :** le joueur peut gouverner, rencontrer une opposition crédible, perdre le pouvoir et continuer la partie.
 
