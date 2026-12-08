@@ -130,7 +130,7 @@ export function updatePoliticalParties(
       stateId,
       governingSupport: round1(governing.reduce((sum, party) => sum + party.support, 0)),
       oppositionSupport: round1(opposition.reduce((sum, party) => sum + party.support, 0)),
-      oppositionMobilization: round1(opposition.reduce((sum, party) => sum + party.support * party.mobilization, 0) / Math.max(1, opposition.reduce((sum, party) => sum + party.support, 0)))
+      oppositionMobilization: round1(opposition.reduce((sum, party) => sum + party.support * party.mobilization * party.organization / 100, 0) / Math.max(1, opposition.reduce((sum, party) => sum + party.support, 0)))
     });
   }
   return { parties: updated, stateSignals };
