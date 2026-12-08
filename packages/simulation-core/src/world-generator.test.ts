@@ -45,15 +45,24 @@ describe("generateWorld", () => {
     expect(() => generateWorld({ seed: "bad", plateCount: 2 })).toThrow(RangeError);
   });
 
-  it("produces broad contiguous continental regions instead of only plate-wide crust patches", () => {
-    const world = generateWorld({ seed: "continental-masses", width: 96, height: 48 });
-    const land = world.cells.filter((cell) => cell.biome !== "ocean");
-    const northernLand = land.filter((cell) => cell.latitude > 0);
-    const southernLand = land.filter((cell) => cell.latitude < 0);
-    expect(land.length).toBeGreaterThan(0);
-    expect(northernLand.length + southernLand.length).toBe(land.length);
-    expect(world.summary.landFraction).toBeGreaterThan(0.2);
-    expect(world.summary.landFraction).toBeLessThan(0.8);
+  it("keeps land coverage within a plausible range across different seeds", () => {
+    const seeds = [
+      "asteria-demo", "continental-masses", "coverage-03", "coverage-04",
+      "coverage-05", "coverage-06", "coverage-07", "coverage-08"
+    ];
+    for (const seed of seeds) {
+      const world = generateWorld({ seed, width: 96, height: 48 });
+      expect(world.summary.landFraction, seed).toBeGreaterThan(0.25);
+      expect(world.summary.landFraction, seed).toBeLessThan(0.60);
+    }
+  });
+
+  it("keeps land coverage stable at the default map resolution", () => {
+    for (const seed of ["asteria-demo", "continental-masses", "coverage-default"]) {
+      const world = generateWorld({ seed });
+      expect(world.summary.landFraction, seed).toBeGreaterThan(0.25);
+      expect(world.summary.landFraction, seed).toBeLessThan(0.60);
+    }
   });
 
   it("uses a consistent boundary type for cells along the same plate-pair interface", () => {
