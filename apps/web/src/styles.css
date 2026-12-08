@@ -45,6 +45,7 @@
 @media(max-width:760px){
   .workspace,.workspace.panel-hidden{display:flex;flex-direction:column;min-height:0}
   .map-column{display:flex;flex-direction:column;min-height:0}
+  .map-toolbar{order:0}.map-stage{order:1}.map-legend{order:2}.map-footnote{order:3}.intel-panel{order:4}
   .map-stage{height:auto;min-height:0;flex:none}
   .intel-panel{height:auto;max-height:none;overflow:visible;border-left:0;border-top:1px solid var(--line)}
 }
