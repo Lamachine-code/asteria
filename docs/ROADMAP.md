@@ -1,68 +1,191 @@
-# Development roadmap
+# Asteria — roadmap de développement
 
-## Milestone 0 — technical foundation
-- [x] Establish repository structure and domain boundaries.
-- [x] Add deterministic seeded randomness.
-- [x] Add a first geographic generation prototype.
-- [x] Add tests for reproducibility and invariants.
-- [x] Validate the first generator output visually; iterate on geological coherence.
-- [ ] Decide the long-term spherical spatial representation.
+## Règle de pilotage
 
-## Milestone 1 — coherent fictional world
-- [x] Prototype tectonic plates with deterministic placement and motion.
-- [x] Derive first-order convergent, divergent and transform boundary effects.
-- [x] Integrate tectonic stress into cell elevation.
-- [x] Decouple continental/oceanic crust distribution from tectonic plate geometry (0.4.0 prototype).
-- [x] Decouple emergent land from crust type with independent regional relief (0.4.1 prototype).
-- [x] Add quantitative geography diagnostics: connected land components, coastline estimate, crust emergence/submergence and boundary elevation summaries.
-- [x] Validate the first tectonic output and identify continental/relief shortcomings.
-- [ ] Validate independent crust fields, coastlines, and continent morphology across diverse seeds/resolutions.
-- [ ] Improve tectonic realism further: time-evolving plates, hotspot chains and physically richer subduction/rift systems.
-- [ ] Climate, precipitation, rivers, lakes and biomes.
-- [ ] Freshwater, arable land, ecological productivity and resource deposits.
-- [ ] Settlement suitability and transport corridors.
-- [ ] World-generation configuration and saved generator version.
+L'objectif prioritaire est un **MVP jouable de bout en bout**, pas la perfection isolée de chaque sous-système.
 
-## Milestone 2 — political geography
-- [ ] Settlements and population centres.
-- [ ] Cultural and linguistic regions without deterministic stereotypes.
-- [ ] Historical state formation and borders.
-- [ ] Sovereignty, administration and effective control as separate concepts.
-- [ ] Dynamic subdivision of territory where simulation detail requires it.
+- Chaque jalon doit produire une capacité exécutable et vérifiable dans le jeu.
+- On privilégie les tranches verticales : données, règles, tests et interface d'une fonctionnalité avancent ensemble.
+- Une approximation cohérente est acceptable pour le MVP si elle respecte les contrats de données et peut être remplacée sans réécrire les systèmes voisins.
+- Une amélioration non bloquante est reportée dans « Après le MVP ». Elle ne retarde pas le jalon en cours.
+- Les tests protègent les invariants et les interactions entre systèmes ; ils ne doivent pas devenir une quête de perfection sans bénéfice joueur.
+- Le moteur reste autoritaire, déterministe autant que possible et jouable sans fournisseur LLM.
 
-## Milestone 3 — demographic and social simulation
-- [ ] Age cohorts, births, deaths and migration.
-- [ ] Health, education, employment and household well-being.
-- [ ] Social groups, interests, trust and mobilization capacity.
-- [ ] Recruitment pools and institutional workforce competition.
+## Définition du MVP jouable
 
-## Milestone 4 — institutions and politics
-- [ ] State institutions and legal powers.
-- [ ] Parties, elections, coalitions and opposition.
-- [ ] Public opinion, media, speeches and political commitments.
-- [ ] Protest, strikes, repression, coups and constitutional change.
+Un joueur doit pouvoir :
+1. créer une nouvelle partie dans un monde fictif généré et persistant ;
+2. incarner un acteur politique individuel disposant d'une fonction et d'une influence initiales dans un État ;
+3. consulter la carte, les territoires, les institutions, la population, l'économie et les rapports ;
+4. donner des ordres et proposer des politiques, avec validation et conséquences calculées par le moteur ;
+5. faire avancer ou mettre en pause le temps, tandis que les autres États et acteurs prennent leurs propres décisions ;
+6. vivre une boucle politique crédible : gouverner, financer, recruter, négocier, gérer les oppositions et les crises, avec possibilité de perdre le pouvoir ;
+7. observer les conséquences, événements et réactions des autres acteurs ;
+8. sauvegarder, quitter et reprendre exactement la même partie.
 
-## Milestone 5 — economy and infrastructure
-- [ ] Firms, households, banks and public finances.
-- [ ] Production chains, trade, prices and shortages.
-- [ ] Energy, water, transport and communications networks.
-- [ ] Debt, credit, sanctions and external dependencies.
+Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donnent son identité à Asteria : géopolitique, politique intérieure, démographie, économie, diplomatie, sécurité/conflit et décisions d'acteurs autonomes. Les systèmes avancés seront approfondis après cette première boucle jouable.
 
-## Milestone 6 — diplomacy, agents and security
-- [ ] State strategic agents with persistent goals and memory.
-- [ ] Diplomacy, treaties, alliances and negotiation.
-- [ ] Intelligence, uncertainty and espionage.
-- [ ] Military organizations, logistics and conflict resolution.
+---
 
-## Milestone 7 — research and technology
-- [ ] Knowledge, materials, processes and capabilities.
-- [ ] Research, experiments, failure and industrialization.
-- [ ] Technology transfer, secrecy and industrial espionage.
+## Phase 0 — socle technique et géographique (en cours)
 
-## Milestone 8 — playable browser experience
-- [ ] Strategic map and data-oriented interface.
-- [ ] Pause, time controls, notifications and event history.
-- [ ] Save/load and scenario setup.
-- [ ] Natural-language command interface with validated action proposals.
+**But :** disposer d'un monde déterministe suffisant pour commencer la simulation, sans chercher à terminer la géologie avant le gameplay.
 
-Milestones will be refined as prototypes expose constraints. The order is intentional: later systems depend on reliable geography, population and institutions.
+- [x] Structure du monorepo et séparation initiale des domaines.
+- [x] Générateur pseudo-aléatoire déterministe avec état.
+- [x] Première génération géographique reproductible.
+- [x] Plaques tectoniques et classes d'interactions de premier ordre.
+- [x] Champs de croûte indépendants de la géométrie des plaques.
+- [x] Relief régional permettant des terres émergées et des croûtes submergées.
+- [x] Diagnostics quantitatifs initiaux.
+- [ ] Ajouter une vue explicite terre/mer au rendu de diagnostic si elle aide le développement.
+- [ ] Ajouter un minimum de données physiques dérivées : altitude, climat simplifié, eau douce et aptitude agricole.
+- [ ] Versionner la configuration et les données générées dans les sauvegardes.
+
+**Critère de sortie :** un seed génère un monde stable, indexable et persistant, avec suffisamment d'informations pour placer des populations, des ressources et des États.
+
+**Explicitement reporté :** simulation tectonique dans le temps, géologie physiquement détaillée, hotspots, érosion réaliste, hydrologie scientifique complète, optimisation de la topologie sphérique. La grille actuelle reste une représentation MVP ; son remplacement devra respecter une interface spatiale stable.
+
+## Phase 1 — monde habité et carte politique
+
+**But :** transformer la carte physique en un monde où il est possible de jouer.
+
+- [ ] Définir les contrats spatiaux stables : cellule/zone, voisinage, surface, position, territoire.
+- [ ] Générer des régions habitables, ressources initiales et corridors de déplacement.
+- [ ] Générer villes, établissements et populations initiales.
+- [ ] Générer États, frontières, capitales, régimes, institutions et histoires synthétiques cohérentes.
+- [ ] Séparer explicitement souveraineté, administration, contrôle effectif et présence militaire.
+- [ ] Définir cultures et langues comme données historiques et sociales, sans stéréotypes automatiques.
+- [ ] Construire la carte stratégique navigable et les fiches d'État/territoire.
+
+**Critère de sortie :** nouvelle partie = monde peuplé avec plusieurs États autonomes, capitales, territoires et données consultables.
+
+## Phase 2 — moteur temporel, événements et sauvegardes
+
+**But :** rendre le monde vivant et techniquement fiable.
+
+- [ ] Horloge de simulation, pause, reprise et vitesse contrôlée.
+- [ ] Cadences distinctes pour économie, démographie, politique et décisions stratégiques.
+- [ ] File d'événements datés, événements immédiats et ordres différés.
+- [ ] Aléatoire déterministe avec état sauvegardé.
+- [ ] Journal des événements et explication des changements d'état.
+- [ ] Sauvegarde/chargement complet avec versions de schéma et de simulation.
+- [ ] Tests de reproductibilité : même sauvegarde + mêmes ordres = mêmes résultats hors décisions LLM non déterministes.
+
+**Critère de sortie :** une partie avance dans le temps, peut être interrompue et reprise sans perdre ni réinitialiser son état.
+
+## Phase 3 — population, société et institutions
+
+**But :** faire émerger les contraintes humaines et politiques.
+
+- [ ] Population par groupes/cohortes avec natalité, mortalité et migration simplifiées.
+- [ ] Emploi, revenus, niveau de vie, santé et éducation sous forme de variables jouables.
+- [ ] Groupes sociaux avec intérêts, besoins, confiance, satisfaction et capacité de mobilisation.
+- [ ] Institutions : gouvernement, administration, justice, police, armée et services publics.
+- [ ] Recrutement avec distinction entre population éligible, volontaire, sélectionnée, formée et opérationnelle.
+- [ ] Ressources humaines limitées : institutions et économie se disputent la main-d'œuvre.
+- [ ] Conscription, désertion et coût social des mobilisations.
+
+**Critère de sortie :** les décisions publiques affectent différents groupes, les institutions ont des capacités limitées et la société réagit de manière différenciée.
+
+## Phase 4 — acteur joueur et boucle politique
+
+**But :** rendre possible une première expérience politique complète.
+
+- [ ] Le joueur incarne une personne, pas un État omnipotent.
+- [ ] Fonctions, pouvoirs légaux, influence informelle, ressources et limites clairement définis.
+- [ ] Politiques publiques, budgets, nominations et directives.
+- [ ] Partis, élections, mandats, coalitions, opposition et sondages simplifiés.
+- [ ] Promesses, déclarations et crédibilité politique.
+- [ ] Protestations, grèves, crises gouvernementales, répression, coups d'État et changements constitutionnels dans un modèle MVP.
+- [ ] Perte de fonction/pouvoir et possibilité de continuer comme autre acteur influent.
+- [ ] Interface politique : gouvernement, popularité, groupes sociaux, institutions, agenda et événements.
+
+**Critère de sortie :** le joueur peut gouverner, rencontrer une opposition crédible, perdre le pouvoir et continuer la partie.
+
+## Phase 5 — économie fonctionnelle et finances publiques
+
+**But :** donner un coût réel aux décisions et une base matérielle aux États.
+
+- [ ] Ménages, entreprises, État et banques dans un modèle économique simplifié.
+- [ ] Production, ressources, consommation, importations et exportations.
+- [ ] Prix, pénuries, emploi et recettes fiscales.
+- [ ] Budget public, dépenses, dette et capacité d'emprunt.
+- [ ] Infrastructures essentielles : énergie, eau, transport et communications.
+- [ ] Entreprises privées réagissant aux prix, risques et profits plutôt qu'aux ordres politiques.
+- [ ] Commerce et dépendances stratégiques entre États.
+
+**Critère de sortie :** toute politique importante a un coût, des bénéficiaires, des perdants et des effets économiques observables.
+
+## Phase 6 — diplomatie, sécurité et conflits
+
+**But :** rendre les interactions internationales jouables et émergentes.
+
+- [ ] Relations bilatérales, intérêts, confiance et objectifs.
+- [ ] Négociations, accords, traités, alliances et ruptures.
+- [ ] Armées, unités, commandement, recrutement, équipement et logistique MVP.
+- [ ] Contrôle territorial, occupation, souveraineté et légitimité distincts.
+- [ ] Conflits résolus par les capacités, le terrain, la logistique, les ressources et la volonté politique.
+- [ ] Sanctions, renseignement, incertitude et désinformation en version initiale.
+- [ ] Réactions autonomes des États et conséquences intérieures des guerres.
+
+**Critère de sortie :** le joueur peut négocier, former des alliances, exercer une pression, entrer en conflit et subir les conséquences intérieures et internationales.
+
+## Phase 7 — agents autonomes et interface d'intention
+
+**But :** donner à Asteria son comportement stratégique distinctif sans rendre le jeu dépendant d'un LLM.
+
+- [ ] Un agent stratégique persistant par État, avec objectifs adaptatifs et mémoire.
+- [ ] IA conventionnelle pour les décisions routinières et contraintes tactiques.
+- [ ] Passerelle LLM découplée des règles du moteur.
+- [ ] Interprétation des intentions libres en propositions structurées et vérifiables.
+- [ ] Validation systématique des propositions par le moteur.
+- [ ] Fournisseurs configurables : au moins un adaptateur distant pour le MVP, puis OpenAI, Mistral, Gemini et Ollama selon disponibilité.
+- [ ] Mode sans LLM, limites de coût, quotas, délais, erreurs et solution de repli.
+- [ ] Historique expliquant les décisions majeures des agents.
+
+**Critère de sortie :** le joueur peut exprimer une intention en langage naturel ; les agents prennent des décisions compréhensibles et le moteur conserve l'autorité.
+
+## Phase 8 — MVP jouable intégré
+
+**But :** assembler les systèmes dans une expérience complète plutôt que multiplier les prototypes isolés.
+
+- [ ] Interface navigateur : carte, panneau politique, économie, diplomatie, population et journal.
+- [ ] Création de partie, sélection du personnage/scénario et paramètres initiaux.
+- [ ] Ordres, notifications, pause, vitesse et progression temporelle.
+- [ ] Sauvegarder, charger et reprendre une partie.
+- [ ] Tutoriel léger et rapports permettant de comprendre les conséquences.
+- [ ] Scénario de validation : gouverner pendant plusieurs années, gérer une crise, négocier et survivre à une alternance ou à une crise de pouvoir.
+- [ ] Tests d'intégration et session de jeu complète sans intervention développeur.
+
+**Critère de sortie MVP :** un joueur externe peut lancer une partie, comprendre ses objectifs immédiats, agir, observer les réactions du monde, rencontrer des conséquences politiques/économiques/internationales, sauvegarder et reprendre.
+
+---
+
+## Après le MVP — profondeur et qualité étendues
+
+Ces éléments restent dans la vision d'Asteria, mais ne bloquent pas la première livraison jouable :
+
+- Hydrologie avancée, bassins versants, érosion, climat dynamique et catastrophes.
+- Géologie et tectonique évolutives plus réalistes.
+- Démographie détaillée, santé et éducation approfondies.
+- Marchés, banques, crédit, chaînes industrielles et firmes avec granularité élevée.
+- Recherche et développement émergents : connaissances, matériaux, procédés, expérimentation, échec, industrialisation, brevets et espionnage.
+- Médias, religion, culture, justice, corruption, lobbying et organisations internationales approfondis.
+- Espionnage, opérations clandestines, guerre hybride et renseignement détaillé.
+- Personnages importants avec agents spécialisés et biographies/mémoires riches.
+- Modèle spatial adaptatif ou sphérique si les besoins de simulation le justifient.
+- Polissage visuel, animation, performances et ergonomie avancées.
+
+## Règles de décision pour éviter les blocages
+
+1. Une décision d'architecture est considérée suffisamment bonne dès qu'elle permet de franchir le jalon courant sans dette structurelle dangereuse.
+2. Toute fonctionnalité MVP est implémentée de bout en bout avec un niveau de détail minimal mais cohérent.
+3. Toute amélioration qui n'empêche pas le jalon de fonctionner est inscrite dans « Après le MVP ».
+4. On ne rouvre pas un jalon terminé sans bug bloquant, contradiction de modèle ou preuve concrète qu'il empêche un système suivant.
+5. À chaque jalon : code sur `development`, tests automatisés, instructions de validation courtes, puis passage au jalon suivant dès que les critères de sortie sont satisfaits.
+6. Les décisions utilisateur sont réservées aux arbitrages qui changent substantiellement le gameplay ; les détails d'implémentation relèvent de l'architecte.
+
+## État actuel
+
+Nous sommes à la **Phase 0**. Le générateur géographique 0.4.1 est un prototype fonctionnel et déterministe, pas un produit géologique terminé. Les diagnostics récemment ajoutés sont utiles, mais la validation morphologique exhaustive et les raffinements tectoniques ne sont plus des prérequis à l'implémentation du monde habité. Le prochain travail doit produire les premières entités jouables : territoires, villes, États et populations.
