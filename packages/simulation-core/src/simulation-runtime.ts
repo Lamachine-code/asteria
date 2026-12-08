@@ -1,4 +1,5 @@
 import { SeededRandom } from "./random.js";
+import { generateStateGovernance } from "./state-governance.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
@@ -130,9 +131,12 @@ export function setSimulationSpeed(
 
 /** Applies a validated player policy and records its immediate political decision. */
 export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAction): SimulationState {
-  const result = enactPlayerPolicy(state.player, state.economies, action);
+  const governance = generateStateGovernance(state.inhabited).find((entry) => entry.stateId === state.player.stateId);
+  if (!governance) throw new Error("The player government is unavailable");
+  const result = enactPlayerPolicy(state.player, state.economies, governance, action);
   const direction = result.newRate > result.previousRate ? "augmentées" : "réduites";
-  const delta = Math.round(Math.abs(result.newRate - result.previousRate) * 100);
+  const delta = Math.round(Math.abs(result.newRate - result.previousRate) * 1000) / 10;
+  const implementation = Math.round(result.implementationRate * 100);
   return {
     ...state,
     player: result.player,
@@ -141,7 +145,7 @@ export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAc
       state.day,
       "politics",
       "Directive budgétaire adoptée",
-      `En qualité de ministre des finances, vous avez ${direction} les dépenses publiques de ${state.inhabited.states.find((entry) => entry.id === state.player.stateId)?.name ?? "votre État"} de ${delta} point de pourcentage. Le nouvel objectif représente ${Math.round(result.newRate * 100)} % du PIB ; ses effets seront comptabilisés à la prochaine clôture mensuelle.`
+      `En qualité de ministre des finances, vous avez ${direction} les dépenses publiques de ${state.inhabited.states.find((entry) => entry.id === state.player.stateId)?.name ?? "votre État"} de ${delta} point(s) de pourcentage. Les institutions ont permis une exécution de ${implementation} % de la directive. Le nouvel objectif représente ${Math.round(result.newRate * 1000) / 10} % du PIB ; ses effets seront comptabilisés à la prochaine clôture mensuelle.`
     ))
   };
 }
