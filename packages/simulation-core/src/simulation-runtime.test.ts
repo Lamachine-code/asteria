@@ -77,7 +77,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(2);
+    expect(restored.schemaVersion).toBe(3);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
   });
 
