@@ -27,6 +27,7 @@ describe("generateWorld", () => {
       expect(cell.temperature).toBeLessThanOrEqual(1);
       expect(cell.moisture).toBeGreaterThanOrEqual(0);
       expect(cell.moisture).toBeLessThanOrEqual(1);
+      expect(["continental", "oceanic"]).toContain(cell.crust);
       expect(cell.plateId).toBeGreaterThanOrEqual(0);
       expect(cell.plateId).toBeLessThan(world.plates.length);
       expect(cell.tectonicStress).toBeGreaterThanOrEqual(0);
@@ -35,6 +36,23 @@ describe("generateWorld", () => {
     expect(world.summary.landFraction + world.summary.oceanFraction).toBeCloseTo(1);
     expect(world.plates).toHaveLength(world.config.plateCount);
     expect(world.summary.boundaryCounts.none).toBeGreaterThan(0);
+  });
+
+  it("models crust independently from tectonic plate ownership", () => {
+    const world = generateWorld({ seed: "independent-crust", width: 96, height: 48 });
+    const crustsByPlate = new Map<number, Set<string>>();
+    let continentalArea = 0;
+    let totalArea = 0;
+    for (const cell of world.cells) {
+      const crusts = crustsByPlate.get(cell.plateId) ?? new Set<string>();
+      crusts.add(cell.crust);
+      crustsByPlate.set(cell.plateId, crusts);
+      totalArea += cell.areaWeight;
+      if (cell.crust === "continental") continentalArea += cell.areaWeight;
+    }
+    expect([...crustsByPlate.values()].some((crusts) => crusts.size === 2)).toBe(true);
+    expect(continentalArea / totalArea).toBeGreaterThan(0.39);
+    expect(continentalArea / totalArea).toBeLessThan(0.45);
   });
 
   it("rejects invalid dimensions", () => {
