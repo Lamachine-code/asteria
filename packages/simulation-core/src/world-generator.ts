@@ -5,7 +5,7 @@ import type {
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.2.0";
+export const WORLD_GENERATOR_VERSION = "0.3.0";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -23,6 +23,11 @@ interface BoundaryEffect {
   readonly type: TectonicBoundary;
   readonly stress: number;
   readonly elevation: number;
+}
+
+interface PlateInteraction {
+  readonly type: TectonicBoundary;
+  readonly stress: number;
 }
 
 function clamp01(value: number): number {
@@ -80,6 +85,13 @@ function wrappedDistanceX(a: number, b: number): number {
   return Math.min(distance, 1 - distance);
 }
 
+function wrappedDeltaX(from: number, to: number): number {
+  let delta = to - from;
+  if (delta > 0.5) delta -= 1;
+  if (delta < -0.5) delta += 1;
+  return delta;
+}
+
 function assignPlates(
   width: number, height: number, seeds: readonly PlateSeed[]
 ): number[] {
@@ -105,16 +117,62 @@ function assignPlates(
   return result;
 }
 
+/** Classifies an entire plate-pair interface from one shared geometric normal. */
+function classifyPlateInteraction(a: PlateSeed, b: PlateSeed): PlateInteraction {
+  const dx = wrappedDeltaX(a.x, b.x);
+  const dy = b.y - a.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const nx = dx / length;
+  const ny = dy / length;
+  const relativeX = a.plate.velocityX - b.plate.velocityX;
+  const relativeY = a.plate.velocityY - b.plate.velocityY;
+  const normalMotion = relativeX * nx + relativeY * ny;
+  const shearMotion = Math.abs(relativeX * ny - relativeY * nx);
+  const convergence = clamp01(normalMotion / 2);
+  const divergence = clamp01(-normalMotion / 2);
+  const shear = clamp01(shearMotion / 2);
+
+  if (convergence >= divergence && convergence >= shear) {
+    return { type: "convergent", stress: convergence };
+  }
+  if (divergence >= shear) {
+    return { type: "divergent", stress: divergence };
+  }
+  return { type: "transform", stress: shear };
+}
+
+function boundaryElevation(
+  current: TectonicPlate, other: TectonicPlate, interaction: PlateInteraction
+): number {
+  const { type, stress } = interaction;
+  if (type === "convergent") {
+    if (current.crust === "continental" && other.crust === "continental") {
+      return 0.10 + stress * 0.22;
+    }
+    if (current.crust === "continental" || other.crust === "continental") {
+      return current.crust === "continental"
+        ? 0.07 + stress * 0.14
+        : -0.09 - stress * 0.08;
+    }
+    return -0.10 - stress * 0.08;
+  }
+  if (type === "divergent") {
+    return current.crust === "oceanic"
+      ? 0.035 + stress * 0.07
+      : -0.035 - stress * 0.045;
+  }
+  return 0;
+}
+
 function getBoundaryEffect(
   plateId: number, column: number, row: number, width: number, height: number,
-  assignments: readonly number[], plates: readonly PlateSeed[]
+  assignments: readonly number[], plates: readonly PlateSeed[],
+  interactions: readonly (readonly (PlateInteraction | null)[])[]
 ): BoundaryEffect {
   let strongest: BoundaryEffect = { type: "none", stress: 0, elevation: 0 };
   const neighbors = [
-    { x: -1, y: 0, nx: -1, ny: 0 },
-    { x: 1, y: 0, nx: 1, ny: 0 },
-    { x: 0, y: -1, nx: 0, ny: -1 },
-    { x: 0, y: 1, nx: 0, ny: 1 }
+    { x: -1, y: 0 }, { x: 1, y: 0 },
+    { x: 0, y: -1 }, { x: 0, y: 1 }
   ];
 
   for (const neighbor of neighbors) {
@@ -124,33 +182,16 @@ function getBoundaryEffect(
     const otherId = assignments[y * width + x]!;
     if (otherId === plateId) continue;
 
-    const current = plates[plateId]!.plate;
-    const other = plates[otherId]!.plate;
-    const relativeX = current.velocityX - other.velocityX;
-    const relativeY = current.velocityY - other.velocityY;
-    const normalMotion = relativeX * neighbor.nx + relativeY * neighbor.ny;
-    const convergence = clamp01(normalMotion / 2);
-    const divergence = clamp01(-normalMotion / 2);
-    const shear = clamp01(Math.abs(relativeX * neighbor.ny - relativeY * neighbor.nx) / 2);
+    const low = Math.min(plateId, otherId);
+    const high = Math.max(plateId, otherId);
+    const interaction = interactions[low]![high];
+    if (!interaction || interaction.stress <= strongest.stress) continue;
 
-    let type: TectonicBoundary = "transform";
-    let stress = shear;
-    let elevation = 0;
-    if (convergence >= divergence && convergence >= shear) {
-      type = "convergent";
-      stress = convergence;
-      const bothContinental = current.crust === "continental" && other.crust === "continental";
-      const oneContinental = current.crust !== other.crust;
-      elevation = stress * (bothContinental ? 0.24 : oneContinental ? 0.13 : 0.07);
-    } else if (divergence >= shear) {
-      type = "divergent";
-      stress = divergence;
-      elevation = current.crust === "oceanic" ? -stress * 0.09 : -stress * 0.035;
-    }
-
-    if (stress > strongest.stress) {
-      strongest = { type, stress, elevation };
-    }
+    strongest = {
+      type: interaction.type,
+      stress: interaction.stress,
+      elevation: boundaryElevation(plates[plateId]!.plate, plates[otherId]!.plate, interaction)
+    };
   }
   return strongest;
 }
@@ -176,12 +217,20 @@ export function generateWorld(
   validateConfig(config);
 
   const random = new SeededRandom(config.seed);
-  const continental = createNoiseField(random, config.width, config.height, config.landmassScale);
+  const continentalMass = createNoiseField(random, config.width, config.height, config.landmassScale * 0.65);
   const detail = createNoiseField(random, config.width, config.height, config.landmassScale * 2.8);
   const climate = createNoiseField(random, config.width, config.height, config.landmassScale * 1.7);
   const plateSeeds = createPlates(random, config.plateCount);
   const plates = plateSeeds.map((seed) => seed.plate);
   const plateAssignments = assignPlates(config.width, config.height, plateSeeds);
+  const interactions: (PlateInteraction | null)[][] = Array.from(
+    { length: config.plateCount }, () => Array<PlateInteraction | null>(config.plateCount).fill(null)
+  );
+  for (let a = 0; a < plateSeeds.length; a += 1) {
+    for (let b = a + 1; b < plateSeeds.length; b += 1) {
+      interactions[a]![b] = classifyPlateInteraction(plateSeeds[a]!, plateSeeds[b]!);
+    }
+  }
 
   const cells: GeographicCell[] = [];
   const counts = Object.fromEntries(BIOMES.map((biome) => [biome, 0])) as Record<Biome, number>;
@@ -198,16 +247,16 @@ export function generateWorld(
       const plateId = plateAssignments[id]!;
       const plate = plates[plateId]!;
       const boundary = getBoundaryEffect(
-        plateId, column, row, config.width, config.height, plateAssignments, plateSeeds
+        plateId, column, row, config.width, config.height,
+        plateAssignments, plateSeeds, interactions
       );
-      const broad = continental(column, row);
+      const massSignal = continentalMass(column, row) * 0.72
+        + (plate.crust === "continental" ? 0.28 : 0.08);
+      const continentality = smoothstep((massSignal - 0.38) / 0.42);
       const fine = detail(column, row);
-      const crustBase = plate.crust === "continental" ? 0.59 : 0.34;
-      const continentalShape = (broad - 0.5) * 0.25;
-      const localRelief = (fine - 0.5) * 0.12;
-      const elevation = clamp01(
-        crustBase + continentalShape + localRelief + boundary.elevation
-      );
+      const crustBase = 0.30 + continentality * 0.38;
+      const localRelief = (fine - 0.5) * 0.10;
+      const elevation = clamp01(crustBase + localRelief + boundary.elevation);
       const thermalNoise = (climate(column, row) - 0.5) * config.climateVariation;
       const latitudinalTemperature = 1 - Math.abs(latitude) / 90;
       const temperature = clamp01(

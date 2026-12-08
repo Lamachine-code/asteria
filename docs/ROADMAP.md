@@ -5,15 +5,15 @@
 - [x] Add deterministic seeded randomness.
 - [x] Add a first geographic generation prototype.
 - [x] Add tests for reproducibility and invariants.
-- [ ] Validate generator output visually and tune parameters.
+- [x] Validate the first generator output visually; iterate on geological coherence.
 - [ ] Decide the long-term spherical spatial representation.
 
 ## Milestone 1 — coherent fictional world
 - [x] Prototype tectonic plates with deterministic placement and motion.
 - [x] Derive first-order convergent, divergent and transform boundary effects.
 - [x] Integrate crust type and tectonic stress into cell elevation.
-- [ ] Validate plate boundaries and relief visually; calibrate continental/oceanic balance.
-- [ ] Improve tectonic realism: subduction polarity, rift systems, hotspot chains and plate-boundary continuity.
+- [x] Validate the first tectonic output and identify continental/relief shortcomings.
+- [ ] Improve tectonic realism further: time-evolving plates, hotspot chains and physically richer subduction/rift systems.
 - [ ] Climate, precipitation, rivers, lakes and biomes.
 - [ ] Freshwater, arable land, ecological productivity and resource deposits.
 - [ ] Settlement suitability and transport corridors.

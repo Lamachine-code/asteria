@@ -54,7 +54,12 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   const width = world.config.width * cellSize;
   const height = world.config.height * cellSize;
   const gap = 42;
-  const totalHeight = 34 + height + gap + 34 + height + gap + 34 + height + 48;
+  const panelTop = 34;
+  const y1 = 34;
+  const y2 = y1 + panelTop + height + gap;
+  const y3 = y2 + panelTop + height + gap;
+  const legendY = y3 + panelTop + height + 22;
+  const totalHeight = legendY + 22;
   const boundaries = world.cells.filter((cell) => cell.tectonicBoundary !== "none");
   const boundaryLegend = [
     ["convergent", "#ff595e", "Convergent"],
@@ -75,9 +80,6 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
     return "#ffd166";
   });
 
-  const y1 = 34;
-  const y2 = y1 + height + gap;
-  const y3 = y2 + height + gap;
   const legend = boundaryLegend.map(([type, color, label], index) =>
     `<g transform="translate(${index * 150} 0)"><rect width="12" height="12" fill="${color}"/><text x="19" y="11" class="legend">${label}</text></g>`
   ).join("");
@@ -99,6 +101,6 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   <g transform="translate(0 ${y1})">${platePanel}</g>
   <g transform="translate(0 ${y2})">${elevationPanel}</g>
   <g transform="translate(0 ${y3})">${boundaryPanel}</g>
-  <g transform="translate(0 ${(y3 + height + 22)})">${legend}</g>
+  <g transform="translate(0 ${legendY})">${legend}</g>
 </svg>`;
 }
