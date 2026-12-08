@@ -113,7 +113,8 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [ ] Ménages, entreprises, État et banques dans un modèle économique simplifié.
 - [ ] Production, ressources, consommation, importations et exportations.
 - [ ] Prix, pénuries, emploi et recettes fiscales.
-- [x] Premier budget public agrégé : recettes fiscales, dépenses, trésorerie et dette avec clôture mensuelle (modèle macroéconomique MVP).\n- [ ] Budget détaillé par ministère, capacité d'emprunt, taux d'intérêt et arbitrages budgétaires.
+- [x] Premier budget public agrégé : recettes fiscales, dépenses, trésorerie et dette avec clôture mensuelle (modèle macroéconomique MVP).
+- [ ] Budget détaillé par ministère, capacité d'emprunt, taux d'intérêt et arbitrages budgétaires.
 - [ ] Infrastructures essentielles : énergie, eau, transport et communications.
 - [ ] Entreprises privées réagissant aux prix, risques et profits plutôt qu'aux ordres politiques.
 - [ ] Commerce et dépendances stratégiques entre États.
