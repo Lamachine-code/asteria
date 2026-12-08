@@ -5,7 +5,7 @@ import type {
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.3.0";
+export const WORLD_GENERATOR_VERSION = "0.3.1";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -67,7 +67,7 @@ function createPlates(random: SeededRandom, count: number): PlateSeed[] {
   return Array.from({ length: count }, (_, id) => {
     const angle = random.range(0, Math.PI * 2);
     const speed = random.range(0.25, 1);
-    const crust: CrustType = random.next() < 0.43 ? "continental" : "oceanic";
+    const crust: CrustType = random.next() < 0.52 ? "continental" : "oceanic";
     return {
       x: random.next(),
       y: random.range(0.08, 0.92),
@@ -251,8 +251,10 @@ export function generateWorld(
         plateAssignments, plateSeeds, interactions
       );
       const massSignal = continentalMass(column, row) * 0.72
-        + (plate.crust === "continental" ? 0.28 : 0.08);
-      const continentality = smoothstep((massSignal - 0.38) / 0.42);
+        + (plate.crust === "continental" ? 0.38 : 0.12);
+      // Continental crust raises the baseline, while the low-frequency field
+      // merges neighboring plates into broad landmasses and leaves oceanic gaps.
+      const continentality = smoothstep((massSignal - 0.34) / 0.38);
       const fine = detail(column, row);
       const crustBase = 0.30 + continentality * 0.38;
       const localRelief = (fine - 0.5) * 0.10;
