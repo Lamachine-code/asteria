@@ -1,5 +1,6 @@
 import type { InhabitedWorld } from "./inhabited-world.js";
 import type { StateEconomy } from "./state-economy.js";
+import type { StateGovernance } from "./state-governance.js";
 
 export interface PlayerCharacter {
   readonly id: string;
@@ -15,6 +16,7 @@ export interface PlayerPolicyResult {
   readonly economies: readonly StateEconomy[];
   readonly previousRate: number;
   readonly newRate: number;
+  readonly implementationRate: number;
 }
 
 const POLICY_COST = 20;
@@ -34,11 +36,24 @@ export function initializePlayer(inhabited: InhabitedWorld): PlayerCharacter {
   };
 }
 
-/** A finance minister can make a small discretionary adjustment to the aggregate spending envelope. */
+/** Estimate how much of a finance minister's directive the state can implement. */
+export function estimatePolicyEffectiveness(governance: StateGovernance): number {
+  const legalAuthority: Record<StateGovernance["regime"], number> = {
+    parliamentary_republic: 0.92, presidential_republic: 0.88, constitutional_monarchy: 0.78,
+    absolute_monarchy: 0.52, one_party_state: 0.72, military_junta: 0.58, transitional_council: 0.62
+  };
+  const government = governance.institutions.find((entry) => entry.type === "government");
+  const civilService = governance.institutions.find((entry) => entry.type === "civil_service");
+  if (!government || !civilService) throw new Error("Government and civil service institutions are required");
+  const governmentFactor = government.capacity * (0.5 + government.autonomy * 0.5);
+  const administrationFactor = civilService.capacity * (0.5 + civilService.autonomy * 0.5);
+  const effectiveness = legalAuthority[governance.regime] * (governmentFactor * 0.4 + administrationFactor * 0.6);
+  return Math.max(0.1, Math.min(0.95, effectiveness));
+}
+
+/** A finance minister's directive is filtered through the state's legal and administrative capacity. */
 export function enactPlayerPolicy(
-  player: PlayerCharacter,
-  economies: readonly StateEconomy[],
-  action: PlayerPolicyAction
+  player: PlayerCharacter, economies: readonly StateEconomy[], governance: StateGovernance, action: PlayerPolicyAction
 ): PlayerPolicyResult {
   if (player.politicalCapital < POLICY_COST) {
     throw new Error("Insufficient political capital to enact this policy");
@@ -46,8 +61,10 @@ export function enactPlayerPolicy(
   const target = economies.find((entry) => entry.stateId === player.stateId);
   if (!target) throw new Error("The player's state economy is unavailable");
 
+  if (governance.stateId !== player.stateId) throw new Error("The supplied institutions do not belong to the player state");
   const direction = action === "increase_public_spending" ? 1 : -1;
-  const nextRate = Math.round((target.publicSpendingRate + direction * POLICY_STEP) * 10_000) / 10_000;
+  const implementationRate = estimatePolicyEffectiveness(governance);
+  const nextRate = Math.round((target.publicSpendingRate + direction * POLICY_STEP * implementationRate) * 10_000) / 10_000;
   if (nextRate < MIN_SPENDING_RATE || nextRate > MAX_SPENDING_RATE) {
     throw new RangeError("The requested spending adjustment exceeds the permitted policy range");
   }
@@ -58,7 +75,8 @@ export function enactPlayerPolicy(
       ? { ...entry, publicSpendingRate: nextRate }
       : entry),
     previousRate: target.publicSpendingRate,
-    newRate: nextRate
+    newRate: nextRate,
+    implementationRate
   };
 }
 
