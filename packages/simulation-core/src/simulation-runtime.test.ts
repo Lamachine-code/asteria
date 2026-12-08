@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { generateStateGovernance } from "./state-governance.js";
+import { estimatePolicyEffectiveness } from "./player-agency.js";
 import {
   advanceSimulation, applyPlayerPolicy, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
   serializeSaveGame, setSimulationSpeed, setSimulationStatus
@@ -87,13 +89,15 @@ describe("simulation runtime", () => {
     const before = initial.economies.find((entry) => entry.stateId === stateId)!;
     const updated = applyPlayerPolicy(initial, "increase_public_spending");
     const after = updated.economies.find((entry) => entry.stateId === stateId)!;
-    expect(after.publicSpendingRate).toBeCloseTo(before.publicSpendingRate + 0.01);
+    const governance = generateStateGovernance(initial.inhabited).find((entry) => entry.stateId === stateId)!;
+    expect(after.publicSpendingRate).toBeCloseTo(before.publicSpendingRate + 0.01 * estimatePolicyEffectiveness(governance));
     expect(updated.player.politicalCapital).toBe(initial.player.politicalCapital - 20);
     expect(updated.journal.at(-1)?.category).toBe("politics");
     expect(updated.journal.at(-1)?.title).toBe("Directive budgétaire adoptée");
     const monthEnd = advanceSimulation(setSimulationStatus(updated, "running"), 31);
     const monthEconomy = monthEnd.economies.find((entry) => entry.stateId === stateId)!;
     expect(monthEconomy.lastMonthlyExpenditure).toBe(Math.round(monthEconomy.annualGDP * after.publicSpendingRate / 12));
+    expect(updated.journal.at(-1)?.description).toContain("exécution de");
     expect(monthEnd.player.politicalCapital).toBe(45);
     expect(monthEnd.politicalClimates).toHaveLength(initial.inhabited.states.length);
     expect(monthEnd.politicalClimates.find((entry) => entry.stateId === stateId)?.lastMonthlyApprovalChange).not.toBeUndefined();
