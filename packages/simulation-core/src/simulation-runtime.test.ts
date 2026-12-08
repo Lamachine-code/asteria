@@ -85,7 +85,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -125,7 +125,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
@@ -138,7 +138,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -150,7 +150,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -182,7 +182,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.governance).toEqual(generateStateGovernance(initial.inhabited));
   });
 
@@ -194,8 +194,36 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.politicalParties).toHaveLength(initial.inhabited.states.length * 3);
+  });
+
+
+  it("runs the first election cycle and installs the winning coalition", () => {
+    const initial = setSimulationStatus(createNewSimulation("first-election-test"), "running");
+    const afterElection = advanceSimulation(initial, 1461);
+    const elected = afterElection.elections.filter((entry) => entry.electionEligible);
+    expect(elected.length).toBeGreaterThan(0);
+    expect(elected.every((entry) => entry.lastElectionDay === 1461)).toBe(true);
+    expect(afterElection.journal.some((entry) => entry.title === "Élections générales" || entry.title === "Alternance ou recomposition gouvernementale")).toBe(true);
+    for (const system of elected) {
+      const governing = afterElection.politicalParties.filter((party) => party.stateId === system.stateId && party.status === "governing");
+      expect(governing.length).toBeGreaterThan(0);
+      expect(governing.reduce((sum, party) => sum + party.support, 0)).toBeCloseTo(system.governmentSupport, 1);
+      expect(system.nextElectionDay).toBe(2922);
+    }
+  });
+
+  it("migrates version 7 saves by initializing election calendars", () => {
+    const initial = createNewSimulation("version-seven-migration-test");
+    const { elections: _elections, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 7, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 7, engineVersion: "0.7.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(8);
+    expect(restored.elections).toHaveLength(initial.inhabited.states.length);
   });
 
   it("validates speed and rejects malformed saves", () => {
