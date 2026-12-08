@@ -104,7 +104,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-lockup"><div className="brand-mark">A</div><div><div className="brand-name">ASTERIA</div><div className="brand-sub">STRATEGIC SIMULATION</div></div></div>
         <div className="world-status"><span className="status-dot" /> MONDE GÉNÉRÉ <span className="status-divider">/</span> {world.seed.toUpperCase()}</div>
-        <div className="top-actions"><span className="version-tag">ALPHA 0.3</span><button className="clock-action" onClick={() => setGame((current) => setSimulationStatus(current, current.status === "running" ? "paused" : "running"))}>{game.status === "running" ? "PAUSE" : "JOUER"}</button><button className="icon-button" title="Réduire le panneau" onClick={() => setPanelOpen(!panelOpen)}>☷</button></div>
+        <div className="top-actions"><span className="version-tag">ALPHA 0.4</span><button className="clock-action" onClick={() => setGame((current) => setSimulationStatus(current, current.status === "running" ? "paused" : "running"))}>{game.status === "running" ? "PAUSE" : "JOUER"}</button><button className="icon-button" title="Réduire le panneau" onClick={() => setPanelOpen(!panelOpen)}>☷</button></div>
       </header>
 
       <nav className="main-nav">
