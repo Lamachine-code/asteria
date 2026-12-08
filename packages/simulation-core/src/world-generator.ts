@@ -1,11 +1,11 @@
 import { SeededRandom } from "./random.js";
 import type {
-  Biome, CrustType, GeneratedWorld, GeographicCell, TectonicBoundary,
+  Biome, GeneratedWorld, GeographicCell, TectonicBoundary,
   TectonicPlate, WorldGenerationConfig
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.3.1";
+export const WORLD_GENERATOR_VERSION = "0.3.2";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -67,7 +67,7 @@ function createPlates(random: SeededRandom, count: number): PlateSeed[] {
   return Array.from({ length: count }, (_, id) => {
     const angle = random.range(0, Math.PI * 2);
     const speed = random.range(0.25, 1);
-    const crust: CrustType = random.next() < 0.52 ? "continental" : "oceanic";
+    const crust = "oceanic" as const;
     return {
       x: random.next(),
       y: random.range(0.08, 0.92),
@@ -118,6 +118,75 @@ function assignPlates(
 }
 
 /** Classifies an entire plate-pair interface from one shared geometric normal. */
+/**
+ * Select continental plates by their actual surface area rather than by count.
+ * This prevents a few unusually large random plates from dominating land
+ * coverage. The subset-sum search is deterministic and targets 42% of area.
+ */
+function balanceContinentalCrust(
+  seeds: readonly PlateSeed[], assignments: readonly number[],
+  width: number, height: number
+): PlateSeed[] {
+  const areas = new Array<number>(seeds.length).fill(0);
+  let totalArea = 0;
+
+  for (let row = 0; row < height; row += 1) {
+    const latitude = 90 - ((row + 0.5) / height) * 180;
+    const rowArea = Math.max(0.02, Math.cos((latitude * Math.PI) / 180));
+    totalArea += rowArea * width;
+    for (let column = 0; column < width; column += 1) {
+      areas[assignments[row * width + column]!]! += rowArea;
+    }
+  }
+
+  const units = areas.map((area) => Math.round((area / totalArea) * 10000));
+  const states = new Map<string, number[]>();
+  states.set("0:0", []);
+
+  for (let plateId = 0; plateId < seeds.length; plateId += 1) {
+    const additions = new Map<string, number[]>();
+    for (const [key, selected] of states) {
+      const [sumText, countText] = key.split(":");
+      const sum = Number(sumText) + units[plateId]!;
+      const count = Number(countText) + 1;
+      const nextKey = `${sum}:${count}`;
+      if (!states.has(nextKey) && !additions.has(nextKey)) {
+        additions.set(nextKey, [...selected, plateId]);
+      }
+    }
+    for (const [key, selected] of additions) states.set(key, selected);
+  }
+
+  const target = 4200;
+  const preferredCount = seeds.length * 0.45;
+  let best: number[] | undefined;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestCountDistance = Number.POSITIVE_INFINITY;
+
+  for (const [key, selected] of states) {
+    const [sumText, countText] = key.split(":");
+    const count = Number(countText);
+    if (count < 2 || count > seeds.length - 2) continue;
+    const distance = Math.abs(Number(sumText) - target);
+    const countDistance = Math.abs(count - preferredCount);
+    if (distance < bestDistance
+      || (distance === bestDistance && countDistance < bestCountDistance)) {
+      best = selected;
+      bestDistance = distance;
+      bestCountDistance = countDistance;
+    }
+  }
+
+  const continentalIds = new Set(best ?? []);
+  return seeds.map((seed) => ({
+    ...seed,
+    plate: {
+      ...seed.plate,
+      crust: continentalIds.has(seed.plate.id) ? "continental" : "oceanic"
+    }
+  }));
+}
+
 function classifyPlateInteraction(a: PlateSeed, b: PlateSeed): PlateInteraction {
   const dx = wrappedDeltaX(a.x, b.x);
   const dy = b.y - a.y;
@@ -220,9 +289,12 @@ export function generateWorld(
   const continentalMass = createNoiseField(random, config.width, config.height, config.landmassScale * 0.65);
   const detail = createNoiseField(random, config.width, config.height, config.landmassScale * 2.8);
   const climate = createNoiseField(random, config.width, config.height, config.landmassScale * 1.7);
-  const plateSeeds = createPlates(random, config.plateCount);
+  const initialPlateSeeds = createPlates(random, config.plateCount);
+  const plateAssignments = assignPlates(config.width, config.height, initialPlateSeeds);
+  const plateSeeds = balanceContinentalCrust(
+    initialPlateSeeds, plateAssignments, config.width, config.height
+  );
   const plates = plateSeeds.map((seed) => seed.plate);
-  const plateAssignments = assignPlates(config.width, config.height, plateSeeds);
   const interactions: (PlateInteraction | null)[][] = Array.from(
     { length: config.plateCount }, () => Array<PlateInteraction | null>(config.plateCount).fill(null)
   );
