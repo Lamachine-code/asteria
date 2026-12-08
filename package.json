@@ -5,7 +5,9 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "test": "pnpm --recursive test",
-    "typecheck": "pnpm --recursive typecheck"
+    "typecheck": "pnpm --recursive typecheck",
+    "dev": "pnpm --filter @asteria/web dev",
+    "build": "pnpm --filter @asteria/web build"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
