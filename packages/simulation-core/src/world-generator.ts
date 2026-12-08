@@ -201,7 +201,7 @@ function boundaryElevation(
 
 function getBoundaryEffect(
   plateId: number, column: number, row: number, width: number, height: number,
-  assignments: readonly number[], plates: readonly PlateSeed[],
+  assignments: readonly number[],
   interactions: readonly (readonly (PlateInteraction | null)[])[],
   crustTypes: readonly ("continental" | "oceanic")[]
 ): BoundaryEffect {
@@ -287,10 +287,9 @@ export function generateWorld(
     for (let column = 0; column < config.width; column += 1) {
       const id = row * config.width + column;
       const plateId = plateAssignments[id]!;
-      const plate = plates[plateId]!;
       const boundary = getBoundaryEffect(
         plateId, column, row, config.width, config.height,
-        plateAssignments, plateSeeds, interactions, crustTypes
+        plateAssignments, interactions, crustTypes
       );
       // Crust type determines the broad land/ocean structure. Low-frequency
       // noise shapes continental margins without routinely turning oceanic
