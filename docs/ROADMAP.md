@@ -9,7 +9,11 @@
 - [ ] Decide the long-term spherical spatial representation.
 
 ## Milestone 1 — coherent fictional world
-- [ ] Elevation, tectonic structure and coastlines.
+- [x] Prototype tectonic plates with deterministic placement and motion.
+- [x] Derive first-order convergent, divergent and transform boundary effects.
+- [x] Integrate crust type and tectonic stress into cell elevation.
+- [ ] Validate plate boundaries and relief visually; calibrate continental/oceanic balance.
+- [ ] Improve tectonic realism: subduction polarity, rift systems, hotspot chains and plate-boundary continuity.
 - [ ] Climate, precipitation, rivers, lakes and biomes.
 - [ ] Freshwater, arable land, ecological productivity and resource deposits.
 - [ ] Settlement suitability and transport corridors.

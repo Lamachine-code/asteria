@@ -1,13 +1,29 @@
 import { SeededRandom } from "./random.js";
-import type { Biome, GeneratedWorld, GeographicCell, WorldGenerationConfig } from "./world.js";
+import type {
+  Biome, CrustType, GeneratedWorld, GeographicCell, TectonicBoundary,
+  TectonicPlate, WorldGenerationConfig
+} from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.1.0";
+export const WORLD_GENERATOR_VERSION = "0.2.0";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
   "savanna", "forest", "rainforest", "alpine"
 ];
+const BOUNDARIES: readonly TectonicBoundary[] = ["none", "convergent", "divergent", "transform"];
+
+interface PlateSeed {
+  readonly x: number;
+  readonly y: number;
+  readonly plate: TectonicPlate;
+}
+
+interface BoundaryEffect {
+  readonly type: TectonicBoundary;
+  readonly stress: number;
+  readonly elevation: number;
+}
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -19,10 +35,7 @@ function smoothstep(value: number): number {
 }
 
 function createNoiseField(
-  random: SeededRandom,
-  width: number,
-  height: number,
-  scale: number
+  random: SeededRandom, width: number, height: number, scale: number
 ): (x: number, y: number) => number {
   const gridWidth = Math.max(2, Math.round(5 * scale));
   const gridHeight = Math.max(2, Math.round(3 * scale));
@@ -45,15 +58,109 @@ function createNoiseField(
   };
 }
 
+function createPlates(random: SeededRandom, count: number): PlateSeed[] {
+  return Array.from({ length: count }, (_, id) => {
+    const angle = random.range(0, Math.PI * 2);
+    const speed = random.range(0.25, 1);
+    const crust: CrustType = random.next() < 0.43 ? "continental" : "oceanic";
+    return {
+      x: random.next(),
+      y: random.range(0.08, 0.92),
+      plate: {
+        id, crust,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: Math.sin(angle) * speed
+      }
+    };
+  });
+}
+
+function wrappedDistanceX(a: number, b: number): number {
+  const distance = Math.abs(a - b);
+  return Math.min(distance, 1 - distance);
+}
+
+function assignPlates(
+  width: number, height: number, seeds: readonly PlateSeed[]
+): number[] {
+  const result = new Array<number>(width * height);
+  for (let row = 0; row < height; row += 1) {
+    const y = (row + 0.5) / height;
+    for (let column = 0; column < width; column += 1) {
+      const x = (column + 0.5) / width;
+      let nearest = 0;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const seed of seeds) {
+        const dx = wrappedDistanceX(x, seed.x) * Math.max(0.15, Math.cos((y - 0.5) * Math.PI));
+        const dy = y - seed.y;
+        const distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = seed.plate.id;
+        }
+      }
+      result[row * width + column] = nearest;
+    }
+  }
+  return result;
+}
+
+function getBoundaryEffect(
+  plateId: number, column: number, row: number, width: number, height: number,
+  assignments: readonly number[], plates: readonly PlateSeed[]
+): BoundaryEffect {
+  let strongest: BoundaryEffect = { type: "none", stress: 0, elevation: 0 };
+  const neighbors = [
+    { x: -1, y: 0, nx: -1, ny: 0 },
+    { x: 1, y: 0, nx: 1, ny: 0 },
+    { x: 0, y: -1, nx: 0, ny: -1 },
+    { x: 0, y: 1, nx: 0, ny: 1 }
+  ];
+
+  for (const neighbor of neighbors) {
+    const x = (column + neighbor.x + width) % width;
+    const y = row + neighbor.y;
+    if (y < 0 || y >= height) continue;
+    const otherId = assignments[y * width + x]!;
+    if (otherId === plateId) continue;
+
+    const current = plates[plateId]!.plate;
+    const other = plates[otherId]!.plate;
+    const relativeX = current.velocityX - other.velocityX;
+    const relativeY = current.velocityY - other.velocityY;
+    const normalMotion = relativeX * neighbor.nx + relativeY * neighbor.ny;
+    const convergence = clamp01(-normalMotion / 2);
+    const divergence = clamp01(normalMotion / 2);
+    const shear = clamp01(Math.abs(relativeX * neighbor.ny - relativeY * neighbor.nx) / 2);
+
+    let type: TectonicBoundary = "transform";
+    let stress = shear;
+    let elevation = 0;
+    if (convergence >= divergence && convergence >= shear) {
+      type = "convergent";
+      stress = convergence;
+      const bothContinental = current.crust === "continental" && other.crust === "continental";
+      const oneContinental = current.crust !== other.crust;
+      elevation = stress * (bothContinental ? 0.24 : oneContinental ? 0.13 : 0.07);
+    } else if (divergence >= shear) {
+      type = "divergent";
+      stress = divergence;
+      elevation = current.crust === "oceanic" ? -stress * 0.09 : -stress * 0.035;
+    }
+
+    if (stress > strongest.stress) {
+      strongest = { type, stress, elevation };
+    }
+  }
+  return strongest;
+}
+
 function classifyBiome(
-  elevation: number,
-  seaLevel: number,
-  temperature: number,
-  moisture: number
+  elevation: number, seaLevel: number, temperature: number, moisture: number
 ): Biome {
   if (elevation <= seaLevel) return "ocean";
-  if (temperature < 0.12) return "ice";
   if (elevation > 0.84) return "alpine";
+  if (temperature < 0.12) return "ice";
   if (temperature < 0.25) return "tundra";
   if (moisture < 0.18) return "desert";
   if (temperature > 0.72 && moisture > 0.68) return "rainforest";
@@ -72,9 +179,13 @@ export function generateWorld(
   const continental = createNoiseField(random, config.width, config.height, config.landmassScale);
   const detail = createNoiseField(random, config.width, config.height, config.landmassScale * 2.8);
   const climate = createNoiseField(random, config.width, config.height, config.landmassScale * 1.7);
+  const plateSeeds = createPlates(random, config.plateCount);
+  const plates = plateSeeds.map((seed) => seed.plate);
+  const plateAssignments = assignPlates(config.width, config.height, plateSeeds);
 
   const cells: GeographicCell[] = [];
   const counts = Object.fromEntries(BIOMES.map((biome) => [biome, 0])) as Record<Biome, number>;
+  const boundaryCounts = Object.fromEntries(BOUNDARIES.map((type) => [type, 0])) as Record<TectonicBoundary, number>;
   let weightedLand = 0;
   let weightedTotal = 0;
 
@@ -83,9 +194,20 @@ export function generateWorld(
     const areaWeight = Math.max(0.02, Math.cos((latitude * Math.PI) / 180));
 
     for (let column = 0; column < config.width; column += 1) {
+      const id = row * config.width + column;
+      const plateId = plateAssignments[id]!;
+      const plate = plates[plateId]!;
+      const boundary = getBoundaryEffect(
+        plateId, column, row, config.width, config.height, plateAssignments, plateSeeds
+      );
       const broad = continental(column, row);
       const fine = detail(column, row);
-      const elevation = clamp01(0.12 + broad * 0.72 + (fine - 0.5) * 0.22);
+      const crustBase = plate.crust === "continental" ? 0.59 : 0.34;
+      const continentalShape = (broad - 0.5) * 0.25;
+      const localRelief = (fine - 0.5) * 0.12;
+      const elevation = clamp01(
+        crustBase + continentalShape + localRelief + boundary.elevation
+      );
       const thermalNoise = (climate(column, row) - 0.5) * config.climateVariation;
       const latitudinalTemperature = 1 - Math.abs(latitude) / 90;
       const temperature = clamp01(
@@ -98,20 +220,15 @@ export function generateWorld(
       const biome = classifyBiome(elevation, config.seaLevel, temperature, moisture);
 
       counts[biome] += 1;
+      boundaryCounts[boundary.type] += 1;
       weightedTotal += areaWeight;
       if (biome !== "ocean") weightedLand += areaWeight;
 
       cells.push({
-        id: row * config.width + column,
-        column,
-        row,
+        id, column, row,
         longitude: ((column + 0.5) / config.width) * 360 - 180,
-        latitude,
-        elevation,
-        temperature,
-        moisture,
-        biome,
-        areaWeight
+        latitude, elevation, temperature, moisture, biome, areaWeight,
+        plateId, tectonicBoundary: boundary.type, tectonicStress: boundary.stress
       });
     }
   }
@@ -120,11 +237,13 @@ export function generateWorld(
     generatorVersion: WORLD_GENERATOR_VERSION,
     seed: config.seed,
     config: Object.freeze({ ...config }),
+    plates,
     cells,
     summary: {
       landFraction: weightedLand / weightedTotal,
       oceanFraction: 1 - weightedLand / weightedTotal,
-      biomeCounts: Object.freeze({ ...counts })
+      biomeCounts: Object.freeze({ ...counts }),
+      boundaryCounts: Object.freeze({ ...boundaryCounts })
     }
   };
 }
@@ -145,5 +264,8 @@ function validateConfig(config: WorldGenerationConfig): void {
   }
   if (config.climateVariation < 0 || config.climateVariation > 0.5) {
     throw new RangeError("climateVariation must be between 0 and 0.5");
+  }
+  if (!Number.isInteger(config.plateCount) || config.plateCount < 4 || config.plateCount > 40) {
+    throw new RangeError("plateCount must be an integer between 4 and 40");
   }
 }

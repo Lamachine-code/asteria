@@ -6,6 +6,7 @@ describe("generateWorld", () => {
     const a = generateWorld({ seed: "test-world", width: 48, height: 24 });
     const b = generateWorld({ seed: "test-world", width: 48, height: 24 });
     expect(a.cells).toEqual(b.cells);
+    expect(a.plates).toEqual(b.plates);
     expect(a.summary).toEqual(b.summary);
   });
 
@@ -26,15 +27,21 @@ describe("generateWorld", () => {
       expect(cell.temperature).toBeLessThanOrEqual(1);
       expect(cell.moisture).toBeGreaterThanOrEqual(0);
       expect(cell.moisture).toBeLessThanOrEqual(1);
-      expect(cell.latitude).toBeGreaterThan(-90);
-      expect(cell.latitude).toBeLessThan(90);
-      expect(cell.longitude).toBeGreaterThanOrEqual(-180);
-      expect(cell.longitude).toBeLessThan(180);
+      expect(cell.plateId).toBeGreaterThanOrEqual(0);
+      expect(cell.plateId).toBeLessThan(world.plates.length);
+      expect(cell.tectonicStress).toBeGreaterThanOrEqual(0);
+      expect(cell.tectonicStress).toBeLessThanOrEqual(1);
     }
     expect(world.summary.landFraction + world.summary.oceanFraction).toBeCloseTo(1);
+    expect(world.plates).toHaveLength(world.config.plateCount);
+    expect(world.summary.boundaryCounts.none).toBeGreaterThan(0);
   });
 
   it("rejects invalid dimensions", () => {
     expect(() => generateWorld({ seed: "bad", width: 2 })).toThrow(RangeError);
+  });
+
+  it("rejects an invalid plate count", () => {
+    expect(() => generateWorld({ seed: "bad", plateCount: 2 })).toThrow(RangeError);
   });
 });
