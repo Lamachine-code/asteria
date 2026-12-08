@@ -277,6 +277,7 @@ export function generateWorld(
   const counts = Object.fromEntries(BIOMES.map((biome) => [biome, 0])) as Record<Biome, number>;
   const boundaryCounts = Object.fromEntries(BOUNDARIES.map((type) => [type, 0])) as Record<TectonicBoundary, number>;
   let weightedLand = 0;
+  let weightedContinentalCrust = 0;
   let weightedTotal = 0;
 
   for (let row = 0; row < config.height; row += 1) {
@@ -316,6 +317,7 @@ export function generateWorld(
       boundaryCounts[boundary.type] += 1;
       weightedTotal += areaWeight;
       if (biome !== "ocean") weightedLand += areaWeight;
+      if (crust === "continental") weightedContinentalCrust += areaWeight;
 
       cells.push({
         id, column, row,
@@ -335,6 +337,7 @@ export function generateWorld(
     summary: {
       landFraction: weightedLand / weightedTotal,
       oceanFraction: 1 - weightedLand / weightedTotal,
+      continentalCrustFraction: weightedContinentalCrust / weightedTotal,
       biomeCounts: Object.freeze({ ...counts }),
       boundaryCounts: Object.freeze({ ...boundaryCounts })
     }
