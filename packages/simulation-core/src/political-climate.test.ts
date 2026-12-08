@@ -37,6 +37,18 @@ describe("political climate", () => {
     );
   });
 
+  it("incorporates organized group satisfaction and mobilization into government approval", () => {
+    const initial = initializePoliticalClimates(inhabited);
+    const stateId = inhabited.states[0]!.id;
+    const economy = economies.find((entry) => entry.stateId === stateId)!;
+    const withoutGroups = updatePoliticalClimates(initial, [economy]);
+    const withGroups = updatePoliticalClimates(initial, [economy], [{
+      stateId, weightedSatisfaction: 90, weightedMobilization: 10
+    }]);
+    expect(withGroups.climates.find((entry) => entry.stateId === stateId)!.governmentApproval)
+      .toBeGreaterThan(withoutGroups.climates.find((entry) => entry.stateId === stateId)!.governmentApproval);
+  });
+
   it("keeps all political indicators within their bounds", () => {
     const initial = initializePoliticalClimates(inhabited).map((entry) => ({
       ...entry, governmentApproval: 99, governmentLegitimacy: 99, oppositionPressure: 1
