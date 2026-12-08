@@ -77,7 +77,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(3);
+    expect(restored.schemaVersion).toBe(4);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -95,6 +95,8 @@ describe("simulation runtime", () => {
     const monthEconomy = monthEnd.economies.find((entry) => entry.stateId === stateId)!;
     expect(monthEconomy.lastMonthlyExpenditure).toBe(Math.round(monthEconomy.annualGDP * after.publicSpendingRate / 12));
     expect(monthEnd.player.politicalCapital).toBe(45);
+    expect(monthEnd.politicalClimates).toHaveLength(initial.inhabited.states.length);
+    expect(monthEnd.politicalClimates.find((entry) => entry.stateId === stateId)?.lastMonthlyApprovalChange).not.toBeUndefined();
     expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
   });
 
@@ -108,6 +110,19 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(3);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
+    expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
+  });
+
+  it("migrates version 3 saves by initializing political climates", () => {
+    const initial = createNewSimulation("version-three-migration-test");
+    const { politicalClimates: _politicalClimates, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 3, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(4);
+    expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
 
   it("validates speed and rejects malformed saves", () => {
