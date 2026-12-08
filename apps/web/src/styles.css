@@ -14,3 +14,9 @@
 .control:disabled{opacity:.35;cursor:not-allowed}
 .save-control{border-color:#526b60;color:#a9d0ba}
 @media(max-width:760px){.top-actions{gap:8px}.clock-action{padding:7px 9px;font-size:9px}.clock-controls{margin:0 0 11px;gap:4px}.game-date{width:100%;padding:0 0 3px;font-size:11px}.save-control{margin-left:auto}.panel-tabs{overflow-x:auto}.panel-tabs button{min-width:58px}}
+
+.economy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid #2a3942;color:#aab6bc;font-size:10px}
+.economy-row b{font:500 10px 'DM Mono';color:#e0e5e2;text-align:right}
+.economy-row b.positive{color:#83c2a1}
+.economy-row b.negative{color:#d98b80}
+@media(max-width:760px){.economy-row{padding:9px 1px;font-size:10px}.economy-row b{font-size:9px}}
