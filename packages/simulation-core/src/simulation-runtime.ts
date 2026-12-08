@@ -195,7 +195,7 @@ export function advanceSimulation(
       const playerReaction = politicalUpdate.changes.find((entry) => entry.stateId === player.stateId);
       if (playerReaction && Math.abs(playerReaction.approvalChange) >= 0.1) {
         const direction = playerReaction.approvalChange > 0 ? "progresse" : "recule";
-        journal = appendJournal(journal, createEntry(day, "politics", "Évolution de l’opinion publique", `La popularité du gouvernement ${direction} de ${Math.abs(playerReaction.approvalChange).toFixed(1)} point(s) ce mois-ci, sous l’effet des services publics et de la situation budgétaire.`));
+        journal = appendJournal(journal, createEntry(day, "politics", "Évolution de l’opinion publique", `La popularité du gouvernement ${direction} de ${Math.abs(playerReaction.approvalChange).toFixed(1)} point(s) ce mois-ci, sous l’effet de l’enveloppe de dépenses publiques et de la situation budgétaire.`));
       }
       const balance = budget.budgetEvents.reduce((sum, entry) => sum + entry.balance, 0);
       const deficits = budget.budgetEvents.filter((entry) => entry.balance < 0).length;
