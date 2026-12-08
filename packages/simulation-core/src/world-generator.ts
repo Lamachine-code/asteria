@@ -5,7 +5,7 @@ import type {
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.4.0";
+export const WORLD_GENERATOR_VERSION = "0.4.1";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -256,6 +256,7 @@ export function generateWorld(
   const random = new SeededRandom(config.seed);
   const continentalMass = createNoiseField(random, config.width, config.height, config.landmassScale * 0.85);
   const continentalDetail = createNoiseField(random, config.width, config.height, config.landmassScale * 1.35);
+  const regionalRelief = createNoiseField(random, config.width, config.height, config.landmassScale * 1.15);
   const detail = createNoiseField(random, config.width, config.height, config.landmassScale * 2.8);
   const climate = createNoiseField(random, config.width, config.height, config.landmassScale * 1.7);
   const plateSeeds = createPlates(random, config.plateCount);
@@ -291,16 +292,17 @@ export function generateWorld(
         plateId, column, row, config.width, config.height,
         plateAssignments, interactions, crustTypes
       );
-      // Crust type determines the broad land/ocean structure. Low-frequency
-      // noise shapes continental margins without routinely turning oceanic
-      // plates into continents or sinking large parts of continental plates.
-      const massShape = (continentalMass(column, row) - 0.5) * 0.12;
+      // Crust influences the broad elevation baseline, but does not dictate
+      // whether a cell is above sea level. Independent regional relief allows
+      // submerged continental shelves and emergent oceanic volcanic islands.
       const crust = crustTypes[id]!;
-      const crustOffset = crust === "continental" ? 0.14 : -0.14;
+      const crustOffset = crust === "continental" ? 0.12 : -0.12;
+      const broadRelief = (regionalRelief(column, row) - 0.5) * 0.26;
       const fine = detail(column, row);
-      const crustBase = config.seaLevel + crustOffset + massShape;
-      const localRelief = (fine - 0.5) * 0.10;
-      const elevation = clamp01(crustBase + localRelief + boundary.elevation);
+      const localRelief = (fine - 0.5) * 0.08;
+      const elevation = clamp01(
+        config.seaLevel + crustOffset + broadRelief + localRelief + boundary.elevation
+      );
       const thermalNoise = (climate(column, row) - 0.5) * config.climateVariation;
       const latitudinalTemperature = 1 - Math.abs(latitude) / 90;
       const temperature = clamp01(
