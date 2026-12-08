@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceSimulation, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
+  advanceSimulation, applyPlayerPolicy, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
   serializeSaveGame, setSimulationSpeed, setSimulationStatus
 } from "./simulation-runtime.js";
 
@@ -79,6 +79,31 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(2);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
+  });
+
+  it("applies a player fiscal directive and records its political consequences", () => {
+    const initial = createNewSimulation("player-policy-runtime-test");
+    const stateId = initial.player.stateId;
+    const before = initial.economies.find((entry) => entry.stateId === stateId)!;
+    const updated = applyPlayerPolicy(initial, "increase_public_spending");
+    const after = updated.economies.find((entry) => entry.stateId === stateId)!;
+    expect(after.publicSpendingRate).toBeCloseTo(before.publicSpendingRate + 0.01);
+    expect(updated.player.politicalCapital).toBe(initial.player.politicalCapital - 20);
+    expect(updated.journal.at(-1)?.category).toBe("politics");
+    expect(updated.journal.at(-1)?.title).toBe("Directive budgétaire adoptée");
+    expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
+  });
+
+  it("migrates version 2 saves by creating a player character", () => {
+    const initial = createNewSimulation("version-two-migration-test");
+    const { player: _player, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 2, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(3);
+    expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
   });
 
   it("validates speed and rejects malformed saves", () => {
