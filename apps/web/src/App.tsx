@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { generateWorld } from "../../../packages/simulation-core/src/world-generator";
 import { populateWorld } from "../../../packages/simulation-core/src/inhabited-world";
 import { generateStateGovernance } from "../../../packages/simulation-core/src/state-governance";
@@ -6,6 +6,11 @@ import { generateMilitaryPresence } from "../../../packages/simulation-core/src/
 import { generateCulturalWorld } from "../../../packages/simulation-core/src/culture-language";
 import type { PoliticalState } from "../../../packages/simulation-core/src/inhabited-world";
 import type { Biome } from "../../../packages/simulation-core/src/world";
+import {
+  advanceSimulation, createNewSimulation, parseSaveGame, serializeSaveGame,
+  setSimulationSpeed, setSimulationStatus
+} from "../../../packages/simulation-core/src/simulation-runtime";
+import type { SimulationSpeed } from "../../../packages/simulation-core/src/simulation-runtime";
 
 const COLORS = ["#c65f55", "#4e8fbd", "#b78a43", "#6d9b72", "#9474ad", "#bd7297", "#5c9c9b", "#a6a34f", "#8a6e59", "#6f82b5", "#c17b48", "#718c87"];
 const BIOME_COLORS: Record<Biome, string> = {
@@ -30,19 +35,37 @@ const fmt = (value: number) => Math.round(value).toLocaleString("fr-FR");
 const pct = (value: number) => `${Math.round(value * 100)} %`;
 
 export default function App() {
+  const [game, setGame] = useState(() => {
+    try {
+      const saved = localStorage.getItem("asteria.save.v1");
+      if (saved) return parseSaveGame(saved);
+    } catch {
+      // An incompatible or damaged local save must not prevent a new game.
+    }
+    return createNewSimulation("asteria-demo");
+  });
+  useEffect(() => {
+    try { localStorage.setItem("asteria.save.v1", serializeSaveGame(game)); } catch { /* Storage may be unavailable or full. */ }
+  }, [game]);
+  useEffect(() => {
+    if (game.status !== "running") return;
+    const timer = window.setInterval(() => {
+      setGame((current) => advanceSimulation(current, current.speed));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [game.status, game.speed]);
   const simulation = useMemo(() => {
-    const world = generateWorld({ seed: "asteria-demo" });
-    const inhabited = populateWorld(world);
+    const { world, inhabited } = game;
     const governance = generateStateGovernance(inhabited);
     return {
       world, inhabited, governance,
       military: generateMilitaryPresence(inhabited, governance),
       cultures: generateCulturalWorld(inhabited, world.config.width)
     };
-  }, []);
+  }, [game.world, game.inhabited]);
   const [selectedStateId, setSelectedStateId] = useState<string | null>(simulation.inhabited.states[0]?.id ?? null);
   const [mapMode, setMapMode] = useState<"politique" | "relief">("politique");
-  const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "defense">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "defense" | "journal">("overview");
   const [panelOpen, setPanelOpen] = useState(true);
   const [showSettlements, setShowSettlements] = useState(true);
 
@@ -80,7 +103,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-lockup"><div className="brand-mark">A</div><div><div className="brand-name">ASTERIA</div><div className="brand-sub">STRATEGIC SIMULATION</div></div></div>
         <div className="world-status"><span className="status-dot" /> MONDE GÉNÉRÉ <span className="status-divider">/</span> {world.seed.toUpperCase()}</div>
-        <div className="top-actions"><span className="version-tag">ALPHA 0.1</span><button className="icon-button" title="Réduire le panneau" onClick={() => setPanelOpen(!panelOpen)}>☷</button></div>
+        <div className="top-actions"><span className="version-tag">ALPHA 0.2</span><button className="clock-action" onClick={() => setGame((current) => setSimulationStatus(current, current.status === "running" ? "paused" : "running"))}>{game.status === "running" ? "PAUSE" : "JOUER"}</button><button className="icon-button" title="Réduire le panneau" onClick={() => setPanelOpen(!panelOpen)}>☷</button></div>
       </header>
 
       <nav className="main-nav">
@@ -88,11 +111,17 @@ export default function App() {
         <button className="nav-item" onClick={() => setActiveTab("institutions")}>GOUVERNEMENTS</button>
         <button className="nav-item" onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
         <button className="nav-item" onClick={() => setActiveTab("defense")}>DÉFENSE</button>
-        <div className="nav-spacer" /><span className="nav-meta">SIMULATION EN PAUSE</span>
+        <button className="nav-item" onClick={() => setActiveTab("journal")}>JOURNAL</button><div className="nav-spacer" /><span className="nav-meta">{game.status === "running" ? "SIMULATION EN COURS" : "SIMULATION EN PAUSE"}</span>
       </nav>
 
       <section className="command-strip">
         <div className="strip-heading"><span className="eyebrow">THÉÂTRE MONDIAL</span><strong>Vue d'ensemble</strong></div>
+        <div className="clock-controls">
+          <span className="game-date">{new Date(game.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}</span>
+          <button className="control" onClick={() => setGame((current) => ({ ...advanceSimulation(setSimulationStatus(current, "running"), 1), status: "paused" }))} disabled={game.status === "running"}>+ 1 JOUR</button>
+          {[1, 2, 4, 8].map((speed) => <button key={speed} className={game.speed === speed ? "control active" : "control"} onClick={() => setGame((current) => setSimulationSpeed(current, speed as SimulationSpeed))}>{speed}×</button>)}
+          <button className="control save-control" onClick={() => { try { localStorage.setItem("asteria.save.v1", serializeSaveGame(game)); } catch { /* Autosave remains best-effort. */ } }}>SAUVEGARDER</button>
+        </div>
         <div className="world-metrics">
           <div><span>ÉTATS</span><strong>{inhabited.states.length}</strong></div>
           <div><span>POPULATION</span><strong>{fmt(inhabited.totalPopulation)}</strong></div>
@@ -143,7 +172,7 @@ export default function App() {
               <button className={activeTab === "overview" ? "selected" : ""} onClick={() => setActiveTab("overview")}>ÉTAT</button>
               <button className={activeTab === "institutions" ? "selected" : ""} onClick={() => setActiveTab("institutions")}>INSTITUTIONS</button>
               <button className={activeTab === "society" ? "selected" : ""} onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
-              <button className={activeTab === "defense" ? "selected" : ""} onClick={() => setActiveTab("defense")}>DÉFENSE</button>
+              <button className={activeTab === "defense" ? "selected" : ""} onClick={() => setActiveTab("defense")}>DÉFENSE</button><button className={activeTab === "journal" ? "selected" : ""} onClick={() => setActiveTab("journal")}>JOURNAL</button>
             </div>
             {activeTab === "overview" && <>
               <div className="section-caption">INDICATEURS NATIONAUX</div>
@@ -160,6 +189,7 @@ export default function App() {
             </>}
             {activeTab === "institutions" && <><div className="section-caption">CAPACITÉ INSTITUTIONNELLE</div><p className="panel-intro">État initial des institutions. Ces indicateurs évolueront avec les décisions politiques et les événements.</p>{selectedGovernance?.institutions.map((institution) => <div className="institution-card" key={institution.type}><div className="institution-title">{INSTITUTION_LABELS[institution.type]}<span>{pct(institution.capacity)}</span></div><div className="meter"><i style={{ width: pct(institution.capacity) }} /></div><div className="institution-meta"><span>Autonomie {pct(institution.autonomy)}</span><span>Légitimité {pct(institution.legitimacy)}</span></div></div>)}</>}
             {activeTab === "society" && <><div className="section-caption">COMMUNAUTÉS CULTURELLES</div><p className="panel-intro">Répartition initiale des communautés présentes dans cet État. Les identités culturelles ne se confondent pas avec les frontières.</p>{stateCommunities.map((community) => <div className="group-row" key={community.id}><div><strong>{community.name}</strong><span>COMMUNAUTÉ</span></div><b>{fmt(community.localPopulation)}</b></div>)}<div className="section-caption spaced">LANGUES</div>{stateLanguages.map((language) => <div className="group-row" key={language.id}><div><strong>{language.name}</strong><span>LANGUE</span></div><b>{fmt(language.localSpeakers)} <small>locuteurs</small></b></div>)}</>}
+            {activeTab === "journal" && <><div className="section-caption">CHRONIQUE DE LA PARTIE</div><p className="panel-intro">Les jalons temporels et événements traités par le moteur apparaissent ici. Les décisions et réactions politiques seront ajoutées à cette chronologie.</p>{game.journal.slice().reverse().map((entry) => <div className="history-item" key={entry.id}><span>{new Date(entry.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })} · JOUR {entry.day}</span><strong>{entry.title}</strong><p>{entry.description}</p></div>)}</>}
             {activeTab === "defense" && <><div className="section-caption">FORCES ARMÉES</div><div className="stat-grid"><div className="stat-card"><span>ACTIFS</span><strong>{fmt(selectedMilitary?.totalPersonnel ?? 0)}</strong></div><div className="stat-card"><span>RÉSERVES</span><strong>{fmt(selectedMilitary?.reservePersonnel ?? 0)}</strong></div><div className="stat-card"><span>PRÉPARATION</span><strong>{pct(selectedMilitary?.readiness ?? 0)}</strong></div><div className="stat-card"><span>COHÉSION</span><strong>{pct(selectedMilitary?.cohesion ?? 0)}</strong></div></div><div className="section-caption spaced">FORMATIONS</div>{selectedMilitary?.formations.map((formation) => { const place = inhabited.settlements.find((entry) => entry.id === formation.settlementId); return <div className="group-row" key={formation.id}><div><strong>{place?.name ?? "Position inconnue"}</strong><span>{formation.type.replaceAll("_", " ").toUpperCase()}</span></div><b>{fmt(formation.personnel)}</b></div>; })}</>}
           </> : <div className="empty-panel"><strong>Aucun État sélectionné</strong><span>Sélectionnez un territoire sur la carte.</span></div>}
           <div className="panel-footer">DONNÉES GÉNÉRÉES · VERSION {world.generatorVersion}</div>
