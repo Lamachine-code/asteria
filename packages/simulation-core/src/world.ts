@@ -17,7 +17,6 @@ export interface WorldGenerationConfig {
 
 export interface TectonicPlate {
   readonly id: number;
-  readonly crust: CrustType;
   /** Direction of motion in grid-local coordinates, in normalized units. */
   readonly velocityX: number;
   readonly velocityY: number;
@@ -33,6 +32,7 @@ export interface GeographicCell {
   readonly temperature: number;
   readonly moisture: number;
   readonly biome: Biome;
+  readonly crust: CrustType;
   readonly areaWeight: number;
   readonly plateId: number;
   readonly tectonicBoundary: TectonicBoundary;
