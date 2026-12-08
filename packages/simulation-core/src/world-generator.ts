@@ -5,7 +5,7 @@ import type {
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.3.2";
+export const WORLD_GENERATOR_VERSION = "0.3.3";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -117,7 +117,6 @@ function assignPlates(
   return result;
 }
 
-/** Classifies an entire plate-pair interface from one shared geometric normal. */
 /**
  * Select continental plates by their actual surface area rather than by count.
  * This prevents a few unusually large random plates from dominating land
@@ -322,13 +321,13 @@ export function generateWorld(
         plateId, column, row, config.width, config.height,
         plateAssignments, plateSeeds, interactions
       );
-      const massSignal = continentalMass(column, row) * 0.72
-        + (plate.crust === "continental" ? 0.38 : 0.12);
-      // Continental crust raises the baseline, while the low-frequency field
-      // merges neighboring plates into broad landmasses and leaves oceanic gaps.
-      const continentality = smoothstep((massSignal - 0.34) / 0.38);
+      // Crust type determines the broad land/ocean structure. Low-frequency
+      // noise shapes continental margins without routinely turning oceanic
+      // plates into continents or sinking large parts of continental plates.
+      const massShape = (continentalMass(column, row) - 0.5) * 0.12;
+      const crustOffset = plate.crust === "continental" ? 0.14 : -0.14;
       const fine = detail(column, row);
-      const crustBase = 0.30 + continentality * 0.38;
+      const crustBase = config.seaLevel + crustOffset + massShape;
       const localRelief = (fine - 0.5) * 0.10;
       const elevation = clamp01(crustBase + localRelief + boundary.elevation);
       const thermalNoise = (climate(column, row) - 0.5) * config.climateVariation;
