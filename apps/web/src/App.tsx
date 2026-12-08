@@ -4,7 +4,7 @@ import { populateWorld } from "../../../packages/simulation-core/src/inhabited-w
 import { generateStateGovernance } from "../../../packages/simulation-core/src/state-governance";
 import { generateMilitaryPresence } from "../../../packages/simulation-core/src/military-presence";
 import { generateCulturalWorld } from "../../../packages/simulation-core/src/culture-language";
-import type { PoliticalState, Settlement } from "../../../packages/simulation-core/src/inhabited-world";
+import type { PoliticalState } from "../../../packages/simulation-core/src/inhabited-world";
 import type { Biome } from "../../../packages/simulation-core/src/world";
 
 const COLORS = ["#c65f55", "#4e8fbd", "#b78a43", "#6d9b72", "#9474ad", "#bd7297", "#5c9c9b", "#a6a34f", "#8a6e59", "#6f82b5", "#c17b48", "#718c87"];
