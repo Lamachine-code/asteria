@@ -29,3 +29,15 @@ See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
 
 - Node.js 22+
 - pnpm 9+
+
+
+## Run the browser interface
+
+From the repository root:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open the local Vite address printed in the terminal. To test from another device on the same network, use the computer's LAN address and port 5173. The first interface currently runs the deterministic demo world in-browser and provides political/biome map selection plus state, institution, society and defense panels.
