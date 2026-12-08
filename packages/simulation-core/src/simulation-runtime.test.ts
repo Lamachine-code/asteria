@@ -77,7 +77,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(5);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -97,6 +97,7 @@ describe("simulation runtime", () => {
     expect(monthEnd.player.politicalCapital).toBe(45);
     expect(monthEnd.politicalClimates).toHaveLength(initial.inhabited.states.length);
     expect(monthEnd.politicalClimates.find((entry) => entry.stateId === stateId)?.lastMonthlyApprovalChange).not.toBeUndefined();
+    expect(monthEnd.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
     expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
   });
 
@@ -108,7 +109,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(5);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
@@ -121,8 +122,20 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(5);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
+  });
+
+  it("migrates version 4 saves by initializing political interest groups", () => {
+    const initial = createNewSimulation("version-four-migration-test");
+    const { politicalGroups: _politicalGroups, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 4, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(5);
+    expect(restored.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
   });
 
   it("validates speed and rejects malformed saves", () => {
