@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { analyzeWorldGeography } from "./world-diagnostics.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
+import { generateStateGovernance } from "./state-governance.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
 const seedArg = process.argv.find((arg) => arg.startsWith("--seed="));
@@ -16,6 +17,7 @@ const outputPath = resolve(
 const world = generateWorld({ seed });
 const diagnostics = analyzeWorldGeography(world);
 const inhabited = populateWorld(world);
+const governance = generateStateGovernance(inhabited);
 
 console.log(`Asteria world generator ${world.generatorVersion}`);
 console.log(`Seed: ${world.seed}`);
@@ -28,6 +30,11 @@ console.log("Political entities:");
 for (const state of inhabited.states) {
   const capital = inhabited.settlements.find((settlement) => settlement.id === state.capitalSettlementId)!;
   console.log(`  ${state.name}: capital ${capital.name}, ${state.sovereignCellIds.length} cells, ${state.population.toLocaleString("en-US")} inhabitants`);
+}
+console.log("Government and institutions:");
+for (const profile of governance) {
+  const state = inhabited.states.find((entry) => entry.id === profile.stateId)!;
+  console.log(`  ${state.name}: ${profile.regime.replaceAll("_", " ")}, ${profile.institutions.length} institutions, ${profile.history.length} historical milestones`);
 }
 console.log(`Land: ${(world.summary.landFraction * 100).toFixed(1)}%`);
 console.log(`Ocean: ${(world.summary.oceanFraction * 100).toFixed(1)}%`);
