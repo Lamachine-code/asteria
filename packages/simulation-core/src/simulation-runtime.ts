@@ -104,6 +104,7 @@ export function createNewSimulation(seed: string): SimulationState {
   const inhabited = populateWorld(world);
   const random = new SeededRandom(`${seed}:simulation-v1`);
   const governance = generateStateGovernance(inhabited);
+  const politicalParties = initializePoliticalParties(inhabited, governance);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
@@ -120,8 +121,8 @@ export function createNewSimulation(seed: string): SimulationState {
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
     governance,
-    politicalParties: initializePoliticalParties(inhabited, governance),
-    elections: initializeElectionSystems(governance, initializePoliticalParties(inhabited, governance)),
+    politicalParties,
+    elections: initializeElectionSystems(governance, politicalParties),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -325,6 +326,8 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (state.date !== dateAtDay(state.day as number)) {
     throw new Error("Save date does not match its simulation day");
   }
+  const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld);
+  const migratedParties = Array.isArray(state.politicalParties) ? state.politicalParties as unknown as PoliticalParty[] : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, migratedGovernance);
   const migrated = {
     ...state,
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -341,15 +344,9 @@ export function parseSaveGame(serialized: string): SimulationState {
     politicalGroups: Array.isArray(state.politicalGroups)
       ? state.politicalGroups
       : initializePoliticalGroups(state.inhabited as unknown as InhabitedWorld),
-    governance: Array.isArray(state.governance)
-      ? state.governance
-      : generateStateGovernance(state.inhabited as unknown as InhabitedWorld),
-    politicalParties: Array.isArray(state.politicalParties)
-      ? state.politicalParties
-      : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld)),
-    elections: Array.isArray(state.elections)
-      ? state.elections
-      : initializeElectionSystems(Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld), Array.isArray(state.politicalParties) ? state.politicalParties as unknown as PoliticalParty[] : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld)))
+    governance: migratedGovernance,
+    politicalParties: migratedParties,
+    elections: Array.isArray(state.elections) ? state.elections : initializeElectionSystems(migratedGovernance, migratedParties)
   };
   if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.governance) || !Array.isArray(migrated.politicalParties) || !Array.isArray(migrated.elections)) {
     throw new Error("Save file is missing state economy data");
