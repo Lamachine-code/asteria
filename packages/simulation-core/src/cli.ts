@@ -19,6 +19,7 @@ console.log(`Grid: ${world.config.width} × ${world.config.height} (${world.cell
 console.log(`Plates: ${world.plates.length}`);
 console.log(`Land: ${(world.summary.landFraction * 100).toFixed(1)}%`);
 console.log(`Ocean: ${(world.summary.oceanFraction * 100).toFixed(1)}%`);
+console.log(`Continental crust: ${(world.summary.continentalCrustFraction * 100).toFixed(1)}%`);
 console.log("Plate boundaries:");
 for (const [type, count] of Object.entries(world.summary.boundaryCounts)) {
   console.log(`  ${type.padEnd(12)} ${count}`);
