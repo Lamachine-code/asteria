@@ -35,8 +35,8 @@ export function initializePoliticalClimates(world: InhabitedWorld): readonly Sta
 }
 
 /**
- * Monthly public reaction: service provision can support approval, while persistent
- * fiscal imbalance creates pressure. This is an intentionally small MVP feedback loop.
+ * Monthly public reaction: the public-spending envelope acts as a rough proxy for
+ * government action, while persistent fiscal imbalance creates pressure. This is an MVP proxy.
  */
 export function updatePoliticalClimates(
   climates: readonly StatePoliticalClimate[],
