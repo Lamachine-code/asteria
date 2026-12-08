@@ -13,6 +13,12 @@ export interface StatePoliticalClimate {
   readonly lastMonthlyApprovalChange: number;
 }
 
+export interface PoliticalClimateSignals {
+  readonly stateId: string;
+  readonly weightedSatisfaction: number;
+  readonly weightedMobilization: number;
+}
+
 export interface PoliticalClimateUpdate {
   readonly climates: readonly StatePoliticalClimate[];
   readonly changes: readonly { stateId: string; approvalChange: number }[];
@@ -40,9 +46,11 @@ export function initializePoliticalClimates(world: InhabitedWorld): readonly Sta
  */
 export function updatePoliticalClimates(
   climates: readonly StatePoliticalClimate[],
-  economies: readonly StateEconomy[]
+  economies: readonly StateEconomy[],
+  groupSignals: readonly PoliticalClimateSignals[] = []
 ): PoliticalClimateUpdate {
   const economyByState = new Map(economies.map((economy) => [economy.stateId, economy]));
+  const signalsByState = new Map(groupSignals.map((signal) => [signal.stateId, signal]));
   const changes: { stateId: string; approvalChange: number }[] = [];
   const updated = climates.map((climate) => {
     const economy = economyByState.get(climate.stateId);
@@ -51,7 +59,9 @@ export function updatePoliticalClimates(
     const revenue = Math.max(1, economy.lastMonthlyRevenue);
     const fiscalRatio = clamp(economy.lastMonthlyBalance / revenue, -0.5, 0.5);
     const serviceEffect = (economy.publicSpendingRate - 0.20) * 100 * 0.15;
-    const rawChange = serviceEffect + fiscalRatio * 4;
+    const groupSignal = signalsByState.get(climate.stateId);
+    const groupEffect = groupSignal ? ((groupSignal.weightedSatisfaction - 50) * 0.025) - (groupSignal.weightedMobilization * 0.012) : 0;
+    const rawChange = serviceEffect + fiscalRatio * 4 + groupEffect;
     const approvalChange = Math.round(clamp(rawChange, -3, 3) * 10) / 10;
     const governmentApproval = Math.round(clamp(climate.governmentApproval + approvalChange, 0, 100) * 10) / 10;
     const actualChange = Math.round((governmentApproval - climate.governmentApproval) * 10) / 10;
@@ -61,7 +71,7 @@ export function updatePoliticalClimates(
       ...climate,
       governmentApproval,
       governmentLegitimacy: Math.round(clamp(climate.governmentLegitimacy + actualChange * 0.3, 0, 100) * 10) / 10,
-      oppositionPressure: Math.round(clamp(climate.oppositionPressure - actualChange * 0.6, 0, 100) * 10) / 10,
+      oppositionPressure: Math.round(clamp(climate.oppositionPressure - actualChange * 0.6 + (groupSignal ? (groupSignal.weightedMobilization - 40) * 0.025 : 0), 0, 100) * 10) / 10,
       lastMonthlyApprovalChange: actualChange
     };
   });
