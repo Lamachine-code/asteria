@@ -7,9 +7,11 @@ import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconom
 import type { StateEconomy } from "./state-economy.js";
 import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
 import type { PlayerCharacter, PlayerPolicyAction } from "./player-agency.js";
+import { initializePoliticalClimates, updatePoliticalClimates } from "./political-climate.js";
+import type { StatePoliticalClimate } from "./political-climate.js";
 
-export const SAVE_SCHEMA_VERSION = 3;
-export const SIMULATION_ENGINE_VERSION = "0.3.0";
+export const SAVE_SCHEMA_VERSION = 4;
+export const SIMULATION_ENGINE_VERSION = "0.4.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -48,6 +50,7 @@ export interface SimulationState {
   readonly inhabited: InhabitedWorld;
   readonly economies: readonly StateEconomy[];
   readonly player: PlayerCharacter;
+  readonly politicalClimates: readonly StatePoliticalClimate[];
   readonly scheduledEvents: readonly ScheduledSimulationEvent[];
   readonly journal: readonly SimulationJournalEntry[];
 }
@@ -100,6 +103,7 @@ export function createNewSimulation(seed: string): SimulationState {
     inhabited,
     economies: initializeStateEconomies(inhabited),
     player: initializePlayer(inhabited),
+    politicalClimates: initializePoliticalClimates(inhabited),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -169,6 +173,7 @@ export function advanceSimulation(
   let inhabited = state.inhabited;
   let economies = state.economies;
   let player = state.player;
+  let politicalClimates = state.politicalClimates;
   let remaining = [...state.scheduledEvents];
 
   for (let step = 0; step < days; step += 1) {
@@ -185,6 +190,13 @@ export function advanceSimulation(
       const budget = closeMonthlyBudgets(inhabited, economies);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
+      const politicalUpdate = updatePoliticalClimates(politicalClimates, economies);
+      politicalClimates = politicalUpdate.climates;
+      const playerReaction = politicalUpdate.changes.find((entry) => entry.stateId === player.stateId);
+      if (playerReaction && Math.abs(playerReaction.approvalChange) >= 0.1) {
+        const direction = playerReaction.approvalChange > 0 ? "progresse" : "recule";
+        journal = appendJournal(journal, createEntry(day, "politics", "Évolution de l’opinion publique", `La popularité du gouvernement ${direction} de ${Math.abs(playerReaction.approvalChange).toFixed(1)} point(s) ce mois-ci, sous l’effet des services publics et de la situation budgétaire.`));
+      }
       const balance = budget.budgetEvents.reduce((sum, entry) => sum + entry.balance, 0);
       const deficits = budget.budgetEvents.filter((entry) => entry.balance < 0).length;
       journal = appendJournal(journal, createEntry(day, "economy", "Clôture budgétaire mensuelle", `Solde public agrégé : ${Math.round(balance).toLocaleString("fr-FR")} crédits ; ${deficits} État(s) sur ${budget.budgetEvents.length} enregistrent un déficit ce mois-ci. Les déficits épuisent les réserves avant d'alimenter la dette.`));
@@ -205,6 +217,7 @@ export function advanceSimulation(
     inhabited,
     economies,
     player,
+    politicalClimates,
     rngState: rng.getState(),
     scheduledEvents: remaining,
     journal
@@ -229,13 +242,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -260,9 +273,12 @@ export function parseSaveGame(serialized: string): SimulationState {
       : initializeStateEconomies(state.inhabited as unknown as InhabitedWorld),
     player: isRecord(state.player)
       ? state.player
-      : initializePlayer(state.inhabited as unknown as InhabitedWorld)
+      : initializePlayer(state.inhabited as unknown as InhabitedWorld),
+    politicalClimates: Array.isArray(state.politicalClimates)
+      ? state.politicalClimates
+      : initializePoliticalClimates(state.inhabited as unknown as InhabitedWorld)
   };
-  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player)) {
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates)) {
     throw new Error("Save file is missing state economy data");
   }
   return migrated as unknown as SimulationState;
