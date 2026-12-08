@@ -69,13 +69,15 @@ describe("generateWorld", () => {
         world.cells[y * world.config.width + ((x + world.config.width - 1) % world.config.width)]!.plateId,
         world.cells[y * world.config.width + ((x + 1) % world.config.width)]!.plateId
       ];
-      for (const otherId of neighborIds) {
-        if (otherId < 0 || otherId === cell.plateId) continue;
-        const key = [cell.plateId, otherId].sort((a, b) => a - b).join(":");
-        const types = pairTypes.get(key) ?? new Set<string>();
-        types.add(cell.tectonicBoundary);
-        pairTypes.set(key, types);
-      }
+      const distinctOtherIds = [...new Set(neighborIds)]
+        .filter((otherId) => otherId >= 0 && otherId !== cell.plateId);
+      // Ignore triple-junction cells: their displayed class belongs to the
+      // strongest adjacent interface, so they cannot identify one pair alone.
+      if (distinctOtherIds.length !== 1) continue;
+      const key = [cell.plateId, distinctOtherIds[0]!].sort((a, b) => a - b).join(":");
+      const types = pairTypes.get(key) ?? new Set<string>();
+      types.add(cell.tectonicBoundary);
+      pairTypes.set(key, types);
     }
     for (const types of pairTypes.values()) expect(types.size).toBe(1);
   });
