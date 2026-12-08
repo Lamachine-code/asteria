@@ -19,7 +19,9 @@ The MVP includes simplified but functional versions of the core domains: geograp
 - Geographic generator prototype 0.4.1 implemented and tested by the developer.
 - Quantitative geography diagnostics implemented.
 - Roadmap refocused around concrete milestones and a playable MVP.
-- Current phase: complete only the minimum world-generation data needed to create territories, settlements, states and populations; then begin the inhabited political world.
+- Initial inhabited world, institutions, military presence, cultural/language groups and political SVG export implemented.
+- First responsive browser interface implemented: interactive political/biome map and state intelligence panels.
+- Current focus: turn the strategic-map prototype into a complete playable simulation loop.
 
 See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
 
