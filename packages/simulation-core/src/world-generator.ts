@@ -5,7 +5,7 @@ import type {
 } from "./world.js";
 import { DEFAULT_WORLD_CONFIG } from "./world.js";
 
-export const WORLD_GENERATOR_VERSION = "0.3.3";
+export const WORLD_GENERATOR_VERSION = "0.4.0";
 
 const BIOMES: readonly Biome[] = [
   "ocean", "ice", "tundra", "desert", "grassland",
@@ -67,12 +67,11 @@ function createPlates(random: SeededRandom, count: number): PlateSeed[] {
   return Array.from({ length: count }, (_, id) => {
     const angle = random.range(0, Math.PI * 2);
     const speed = random.range(0.25, 1);
-    const crust = "oceanic" as const;
     return {
       x: random.next(),
       y: random.range(0.08, 0.92),
       plate: {
-        id, crust,
+        id,
         velocityX: Math.cos(angle) * speed,
         velocityY: Math.sin(angle) * speed
       }
@@ -118,72 +117,40 @@ function assignPlates(
 }
 
 /**
- * Select continental plates by their actual surface area rather than by count.
- * This prevents a few unusually large random plates from dominating land
- * coverage. The subset-sum search is deterministic and targets 42% of area.
+ * Builds a continuous crust field independently from tectonic plate geometry.
+ * Low-frequency fields define broad continental masses; a second, finer field
+ * irregularizes their margins. A deterministic area-weighted quantile keeps
+ * the global continental share near the configured geological target.
  */
-function balanceContinentalCrust(
-  seeds: readonly PlateSeed[], assignments: readonly number[],
-  width: number, height: number
-): PlateSeed[] {
-  const areas = new Array<number>(seeds.length).fill(0);
+function generateCrustTypes(
+  width: number, height: number,
+  continentalMass: (x: number, y: number) => number,
+  continentalDetail: (x: number, y: number) => number
+): ("continental" | "oceanic")[] {
+  const values = new Array<{ index: number; value: number; area: number }>(width * height);
   let totalArea = 0;
-
   for (let row = 0; row < height; row += 1) {
     const latitude = 90 - ((row + 0.5) / height) * 180;
-    const rowArea = Math.max(0.02, Math.cos((latitude * Math.PI) / 180));
-    totalArea += rowArea * width;
+    const area = Math.max(0.02, Math.cos((latitude * Math.PI) / 180));
     for (let column = 0; column < width; column += 1) {
-      areas[assignments[row * width + column]!]! += rowArea;
+      const index = row * width + column;
+      const broad = continentalMass(column, row);
+      const detail = continentalDetail(column, row);
+      values[index] = { index, value: broad * 0.78 + detail * 0.22, area };
+      totalArea += area;
     }
   }
 
-  const units = areas.map((area) => Math.round((area / totalArea) * 10000));
-  const states = new Map<string, number[]>();
-  states.set("0:0", []);
-
-  for (let plateId = 0; plateId < seeds.length; plateId += 1) {
-    const additions = new Map<string, number[]>();
-    for (const [key, selected] of states) {
-      const [sumText, countText] = key.split(":");
-      const sum = Number(sumText) + units[plateId]!;
-      const count = Number(countText) + 1;
-      const nextKey = `${sum}:${count}`;
-      if (!states.has(nextKey) && !additions.has(nextKey)) {
-        additions.set(nextKey, [...selected, plateId]);
-      }
-    }
-    for (const [key, selected] of additions) states.set(key, selected);
+  values.sort((a, b) => b.value - a.value || a.index - b.index);
+  const targetArea = totalArea * 0.42;
+  const crust = new Array<"continental" | "oceanic">(width * height).fill("oceanic");
+  let selectedArea = 0;
+  for (const cell of values) {
+    if (selectedArea >= targetArea) break;
+    crust[cell.index] = "continental";
+    selectedArea += cell.area;
   }
-
-  const target = 4200;
-  const preferredCount = seeds.length * 0.45;
-  let best: number[] | undefined;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  let bestCountDistance = Number.POSITIVE_INFINITY;
-
-  for (const [key, selected] of states) {
-    const [sumText, countText] = key.split(":");
-    const count = Number(countText);
-    if (count < 2 || count > seeds.length - 2) continue;
-    const distance = Math.abs(Number(sumText) - target);
-    const countDistance = Math.abs(count - preferredCount);
-    if (distance < bestDistance
-      || (distance === bestDistance && countDistance < bestCountDistance)) {
-      best = selected;
-      bestDistance = distance;
-      bestCountDistance = countDistance;
-    }
-  }
-
-  const continentalIds = new Set(best ?? []);
-  return seeds.map((seed) => ({
-    ...seed,
-    plate: {
-      ...seed.plate,
-      crust: continentalIds.has(seed.plate.id) ? "continental" : "oceanic"
-    }
-  }));
+  return crust;
 }
 
 function classifyPlateInteraction(a: PlateSeed, b: PlateSeed): PlateInteraction {
@@ -210,22 +177,22 @@ function classifyPlateInteraction(a: PlateSeed, b: PlateSeed): PlateInteraction 
 }
 
 function boundaryElevation(
-  current: TectonicPlate, other: TectonicPlate, interaction: PlateInteraction
+  current: "continental" | "oceanic", other: "continental" | "oceanic", interaction: PlateInteraction
 ): number {
   const { type, stress } = interaction;
   if (type === "convergent") {
-    if (current.crust === "continental" && other.crust === "continental") {
+    if (current === "continental" && other === "continental") {
       return 0.10 + stress * 0.22;
     }
-    if (current.crust === "continental" || other.crust === "continental") {
-      return current.crust === "continental"
+    if (current === "continental" || other === "continental") {
+      return current === "continental"
         ? 0.07 + stress * 0.14
         : -0.09 - stress * 0.08;
     }
     return -0.10 - stress * 0.08;
   }
   if (type === "divergent") {
-    return current.crust === "oceanic"
+    return current === "oceanic"
       ? 0.035 + stress * 0.07
       : -0.035 - stress * 0.045;
   }
@@ -235,7 +202,8 @@ function boundaryElevation(
 function getBoundaryEffect(
   plateId: number, column: number, row: number, width: number, height: number,
   assignments: readonly number[], plates: readonly PlateSeed[],
-  interactions: readonly (readonly (PlateInteraction | null)[])[]
+  interactions: readonly (readonly (PlateInteraction | null)[])[],
+  crustTypes: readonly ("continental" | "oceanic")[]
 ): BoundaryEffect {
   let strongest: BoundaryEffect = { type: "none", stress: 0, elevation: 0 };
   const neighbors = [
@@ -247,7 +215,8 @@ function getBoundaryEffect(
     const x = (column + neighbor.x + width) % width;
     const y = row + neighbor.y;
     if (y < 0 || y >= height) continue;
-    const otherId = assignments[y * width + x]!;
+    const neighborIndex = y * width + x;
+    const otherId = assignments[neighborIndex]!;
     if (otherId === plateId) continue;
 
     const low = Math.min(plateId, otherId);
@@ -258,7 +227,7 @@ function getBoundaryEffect(
     strongest = {
       type: interaction.type,
       stress: interaction.stress,
-      elevation: boundaryElevation(plates[plateId]!.plate, plates[otherId]!.plate, interaction)
+      elevation: boundaryElevation(crustTypes[row * width + column]!, crustTypes[neighborIndex]!, interaction)
     };
   }
   return strongest;
@@ -285,13 +254,14 @@ export function generateWorld(
   validateConfig(config);
 
   const random = new SeededRandom(config.seed);
-  const continentalMass = createNoiseField(random, config.width, config.height, config.landmassScale * 0.65);
+  const continentalMass = createNoiseField(random, config.width, config.height, config.landmassScale * 0.85);
+  const continentalDetail = createNoiseField(random, config.width, config.height, config.landmassScale * 1.35);
   const detail = createNoiseField(random, config.width, config.height, config.landmassScale * 2.8);
   const climate = createNoiseField(random, config.width, config.height, config.landmassScale * 1.7);
-  const initialPlateSeeds = createPlates(random, config.plateCount);
-  const plateAssignments = assignPlates(config.width, config.height, initialPlateSeeds);
-  const plateSeeds = balanceContinentalCrust(
-    initialPlateSeeds, plateAssignments, config.width, config.height
+  const plateSeeds = createPlates(random, config.plateCount);
+  const plateAssignments = assignPlates(config.width, config.height, plateSeeds);
+  const crustTypes = generateCrustTypes(
+    config.width, config.height, continentalMass, continentalDetail
   );
   const plates = plateSeeds.map((seed) => seed.plate);
   const interactions: (PlateInteraction | null)[][] = Array.from(
@@ -319,13 +289,14 @@ export function generateWorld(
       const plate = plates[plateId]!;
       const boundary = getBoundaryEffect(
         plateId, column, row, config.width, config.height,
-        plateAssignments, plateSeeds, interactions
+        plateAssignments, plateSeeds, interactions, crustTypes
       );
       // Crust type determines the broad land/ocean structure. Low-frequency
       // noise shapes continental margins without routinely turning oceanic
       // plates into continents or sinking large parts of continental plates.
       const massShape = (continentalMass(column, row) - 0.5) * 0.12;
-      const crustOffset = plate.crust === "continental" ? 0.14 : -0.14;
+      const crust = crustTypes[id]!;
+      const crustOffset = crust === "continental" ? 0.14 : -0.14;
       const fine = detail(column, row);
       const crustBase = config.seaLevel + crustOffset + massShape;
       const localRelief = (fine - 0.5) * 0.10;
