@@ -3,6 +3,8 @@ import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
+import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
+import type { StateEconomy } from "./state-economy.js";
 
 export const SAVE_SCHEMA_VERSION = 1;
 export const SIMULATION_ENGINE_VERSION = "0.1.0";
@@ -145,11 +147,20 @@ export function advanceSimulation(
   for (let step = 0; step < days; step += 1) {
     day += 1;
     const date = new Date(dateAtDay(day));
-    if (date.getUTCDate() === 1) {
-      journal = appendJournal(journal, createEntry(day, "system", "Point mensuel", "Le moteur clôt le mois et ouvre une nouvelle période de simulation."));
-    }
     if (date.getUTCMonth() === 0 && date.getUTCDate() === 1) {
+      const growth = applyAnnualPopulationGrowth(inhabited, economies);
+      inhabited = growth.inhabited;
+      const gained = growth.changes.reduce((sum, entry) => sum + entry.after - entry.before, 0);
+      journal = appendJournal(journal, createEntry(day, "society", "Bilan démographique annuel", `La population mondiale augmente de ${gained.toLocaleString("fr-FR")} habitants. Les évolutions sont réparties par État et établissement.`));
       journal = appendJournal(journal, createEntry(day, "system", "Bilan annuel", "Une nouvelle année de simulation commence."));
+    }
+    if (date.getUTCDate() === 1) {
+      const budget = closeMonthlyBudgets(inhabited, economies);
+      economies = budget.economies;
+      const balance = budget.budgetEvents.reduce((sum, entry) => sum + entry.balance, 0);
+      const deficits = budget.budgetEvents.filter((entry) => entry.balance < 0).length;
+      journal = appendJournal(journal, createEntry(day, "economy", "Clôture budgétaire mensuelle", `Solde public agrégé : ${Math.round(balance).toLocaleString("fr-FR")} crédits ; ${deficits} État(s) sur ${budget.budgetEvents.length} enregistrent un déficit ce mois-ci. Les déficits épuisent les réserves avant d'alimenter la dette.`));
+      journal = appendJournal(journal, createEntry(day, "system", "Point mensuel", "Les comptes publics sont clôturés et une nouvelle période commence."));
     }
 
     const due = remaining.filter((event) => event.dueDay <= day);
@@ -187,13 +198,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if (parsed.schemaVersion !== SAVE_SCHEMA_VERSION || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    state.schemaVersion !== SAVE_SCHEMA_VERSION ||
-    state.engineVersion !== SIMULATION_ENGINE_VERSION ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -209,7 +220,18 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (state.date !== dateAtDay(state.day as number)) {
     throw new Error("Save date does not match its simulation day");
   }
-  return state as unknown as SimulationState;
+  const migrated = {
+    ...state,
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    engineVersion: SIMULATION_ENGINE_VERSION,
+    economies: Array.isArray(state.economies)
+      ? state.economies
+      : initializeStateEconomies(state.inhabited as unknown as InhabitedWorld)
+  };
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0) {
+    throw new Error("Save file is missing state economy data");
+  }
+  return migrated as unknown as SimulationState;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
