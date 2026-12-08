@@ -3,7 +3,7 @@ import { generateWorld } from "./world-generator.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
 describe("renderWorldMapSvg", () => {
-  it("renders the three geographic inspection layers as SVG", () => {
+  it("renders the four geographic inspection layers as SVG", () => {
     const world = generateWorld({ seed: "svg-test", width: 24, height: 12 });
     const svg = renderWorldMapSvg(world);
     expect(svg).toContain("<svg");
@@ -14,7 +14,7 @@ describe("renderWorldMapSvg", () => {
     expect(svg).toContain("svg-test");
   });
 
-  it("places the legend below the complete third map panel", () => {
+  it("places the legend below the complete fourth map panel", () => {
     const world = generateWorld({ seed: "svg-layout", width: 24, height: 12 });
     const svg = renderWorldMapSvg(world, 5);
     const viewBoxHeight = Number(svg.match(/viewBox="0 0 \d+ (\d+)"/)?.[1]);
