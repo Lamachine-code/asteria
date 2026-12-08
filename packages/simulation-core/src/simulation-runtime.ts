@@ -253,6 +253,7 @@ export function advanceSimulation(
     player,
     politicalClimates,
     politicalGroups,
+    governance,
     politicalParties,
     rngState: rng.getState(),
     scheduledEvents: remaining,
