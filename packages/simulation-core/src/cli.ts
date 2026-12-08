@@ -6,6 +6,7 @@ import { populateWorld } from "./inhabited-world.js";
 import { generateStateGovernance } from "./state-governance.js";
 import { buildSpatialWorld } from "./spatial-world.js";
 import { generateMilitaryPresence } from "./military-presence.js";
+import { generateCulturalWorld } from "./culture-language.js";
 import { renderWorldMapSvg } from "./world-map-svg.js";
 
 const seedArg = process.argv.find((arg) => arg.startsWith("--seed="));
@@ -22,6 +23,7 @@ const inhabited = populateWorld(world);
 const governance = generateStateGovernance(inhabited);
 const spatial = buildSpatialWorld(world, inhabited);
 const military = generateMilitaryPresence(inhabited, governance);
+const cultural = generateCulturalWorld(inhabited, world.config.width);
 
 console.log(`Asteria world generator ${world.generatorVersion}`);
 console.log(`Seed: ${world.seed}`);
@@ -35,6 +37,8 @@ console.log(`Resource deposits: ${spatial.resourceDeposits.length}`);
 console.log(`Movement corridors: ${spatial.movementCorridors.length}`);
 console.log(`Military personnel: ${military.reduce((sum, force) => sum + force.totalPersonnel, 0).toLocaleString("en-US")}`);
 console.log(`Military formations: ${military.reduce((sum, force) => sum + force.formations.length, 0)}`);
+console.log(`Cultural communities: ${cultural.communities.length}`);
+console.log(`Languages: ${cultural.languages.length}`);
 console.log("Political entities:");
 for (const state of inhabited.states) {
   const capital = inhabited.settlements.find((settlement) => settlement.id === state.capitalSettlementId)!;
@@ -44,6 +48,13 @@ console.log("Government and institutions:");
 for (const profile of governance) {
   const state = inhabited.states.find((entry) => entry.id === profile.stateId)!;
   console.log(`  ${state.name}: ${profile.regime.replaceAll("_", " ")}, ${profile.institutions.length} institutions, ${profile.history.length} historical milestones`);
+}
+console.log("Cultural and language groups:");
+for (const community of cultural.communities) {
+  console.log(`  ${community.name}: ${community.population.toLocaleString("en-US")} people, ${community.settlementIds.length} settlements`);
+}
+for (const language of cultural.languages) {
+  console.log(`  Language ${language.name}: ${language.speakers.toLocaleString("en-US")} speakers`);
 }
 console.log(`Land: ${(world.summary.landFraction * 100).toFixed(1)}%`);
 console.log(`Ocean: ${(world.summary.oceanFraction * 100).toFixed(1)}%`);
