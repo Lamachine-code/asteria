@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initializeElectionSystems, nextElectionDay, resolveDueElections } from "./elections.js";
+import { initializeElectionSystems, nextElectionDay, refreshElectionSystems, resolveDueElections } from "./elections.js";
 import type { PoliticalParty } from "./political-parties.js";
 
 const parties: PoliticalParty[] = [
@@ -32,6 +32,15 @@ describe("election systems", () => {
     expect(systems[0]?.electionEligible).toBe(false);
     expect(systems[0]?.nextElectionDay).toBeNull();
     expect(resolveDueElections(systems, restricted, 5000).results).toHaveLength(0);
+  });
+
+
+  it("refreshes coalition support after monthly party shifts", () => {
+    const systems = initializeElectionSystems([{ stateId: "state", regime: "parliamentary_republic" }], parties);
+    const changed = parties.map((party) => party.id === "state-a" ? { ...party, support: 35 } : party.id === "state-b" ? { ...party, support: 37 } : { ...party, support: 28 });
+    const refreshed = refreshElectionSystems(systems, changed);
+    expect(refreshed[0]?.governmentSupport).toBe(30);
+    expect(refreshed[0]?.coalitionStability).not.toBe(systems[0]?.coalitionStability);
   });
 
   it("does not resolve an election before its due day", () => {
