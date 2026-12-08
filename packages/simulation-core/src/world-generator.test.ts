@@ -55,6 +55,18 @@ describe("generateWorld", () => {
     expect(continentalArea / totalArea).toBeLessThan(0.45);
   });
 
+  it("allows submerged continental crust and emergent oceanic crust", () => {
+    const world = generateWorld({ seed: "coastline-emergence", width: 96, height: 48 });
+    const submergedContinental = world.cells.filter(
+      (cell) => cell.crust === "continental" && cell.elevation <= world.config.seaLevel
+    );
+    const emergentOceanic = world.cells.filter(
+      (cell) => cell.crust === "oceanic" && cell.elevation > world.config.seaLevel
+    );
+    expect(submergedContinental.length).toBeGreaterThan(0);
+    expect(emergentOceanic.length).toBeGreaterThan(0);
+  });
+
   it("rejects invalid dimensions", () => {
     expect(() => generateWorld({ seed: "bad", width: 2 })).toThrow(RangeError);
   });
