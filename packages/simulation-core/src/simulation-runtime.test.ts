@@ -97,7 +97,8 @@ describe("simulation runtime", () => {
     const updated = applyPlayerPolicy(initial, "increase_public_spending");
     const after = updated.economies.find((entry) => entry.stateId === stateId)!;
     const governance = generateStateGovernance(initial.inhabited).find((entry) => entry.stateId === stateId)!;
-    expect(after.publicSpendingRate).toBeCloseTo(before.publicSpendingRate + 0.01 * estimatePolicyEffectiveness(governance));
+    const governingSupport = initial.politicalParties.filter((party) => party.stateId === stateId && party.status === "governing").reduce((sum, party) => sum + party.support, 0);
+    expect(after.publicSpendingRate).toBeCloseTo(before.publicSpendingRate + 0.01 * estimatePolicyEffectiveness(governance, governingSupport));
     expect(updated.player.politicalCapital).toBe(initial.player.politicalCapital - 20);
     expect(updated.journal.at(-1)?.category).toBe("politics");
     expect(updated.journal.at(-1)?.title).toBe("Directive budgétaire adoptée");
