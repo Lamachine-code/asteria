@@ -54,7 +54,7 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [x] Générer des établissements, des capitales et une population initiale déterministes.
 - [x] Générer plusieurs États et répartir les cellules terrestres en territoires.
 - [x] Représenter séparément souveraineté, administration et contrôle effectif (valeurs initiales identiques).
-- [ ] Ajouter régimes, institutions et histoires synthétiques cohérentes.
+- [x] Générer des régimes, profils initiaux des institutions et jalons historiques synthétiques déterministes.
 - [ ] Ajouter la présence militaire comme couche distincte.
 - [ ] Définir cultures et langues comme données historiques et sociales, sans stéréotypes automatiques.
 - [ ] Construire la carte stratégique navigable et les fiches d'État/territoire.
@@ -189,4 +189,4 @@ Ces éléments restent dans la vision d'Asteria, mais ne bloquent pas la premiè
 
 ## État actuel
 
-La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. Les régimes, institutions, histoire, cultures/langues et la carte stratégique restent à construire.
+La **Phase 0 est suffisante pour avancer** : le générateur géographique 0.4.1 reste déterministe. La **Phase 1 est engagée** : `populateWorld` dérive des zones habitables, des indicateurs d'eau douce et d'aptitude agricole, des établissements, une population initiale et plusieurs États territoriaux. Les couches de souveraineté, d'administration et de contrôle effectif sont distinctes dans le modèle, même si elles coïncident à la création. `generateStateGovernance` ajoute des régimes, six profils institutionnels et trois jalons historiques déterministes par État. La présence militaire distincte, les cultures/langues et la carte stratégique restent à construire.
