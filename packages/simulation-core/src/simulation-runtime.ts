@@ -1,0 +1,217 @@
+import { SeededRandom } from "./random.js";
+import { generateWorld } from "./world-generator.js";
+import { populateWorld } from "./inhabited-world.js";
+import type { GeneratedWorld } from "./world.js";
+import type { InhabitedWorld } from "./inhabited-world.js";
+
+export const SAVE_SCHEMA_VERSION = 1;
+export const SIMULATION_ENGINE_VERSION = "0.1.0";
+const START_DATE = "2000-01-01T00:00:00.000Z";
+const MAX_ADVANCE_DAYS = 36_500;
+const MAX_JOURNAL_ENTRIES = 500;
+
+export type SimulationSpeed = 1 | 2 | 4 | 8;
+export type SimulationStatus = "paused" | "running";
+export type ScheduledEventType = "player_order" | "monthly_checkpoint" | "annual_checkpoint";
+
+export interface ScheduledSimulationEvent {
+  readonly id: string;
+  readonly dueDay: number;
+  readonly type: ScheduledEventType;
+  readonly title: string;
+  readonly description: string;
+}
+
+export interface SimulationJournalEntry {
+  readonly id: string;
+  readonly day: number;
+  readonly date: string;
+  readonly category: "system" | "politics" | "economy" | "society" | "diplomacy" | "security";
+  readonly title: string;
+  readonly description: string;
+}
+
+export interface SimulationState {
+  readonly schemaVersion: number;
+  readonly engineVersion: string;
+  readonly seed: string;
+  readonly day: number;
+  readonly date: string;
+  readonly status: SimulationStatus;
+  readonly speed: SimulationSpeed;
+  readonly rngState: number;
+  readonly world: GeneratedWorld;
+  readonly inhabited: InhabitedWorld;
+  readonly scheduledEvents: readonly ScheduledSimulationEvent[];
+  readonly journal: readonly SimulationJournalEntry[];
+}
+
+export interface SaveGame {
+  readonly format: "asteria-save";
+  readonly schemaVersion: number;
+  readonly savedAt: string;
+  readonly state: SimulationState;
+}
+
+function dateAtDay(day: number): string {
+  const date = new Date(START_DATE);
+  date.setUTCDate(date.getUTCDate() + day);
+  return date.toISOString();
+}
+
+function appendJournal(
+  journal: readonly SimulationJournalEntry[],
+  entry: SimulationJournalEntry
+): SimulationJournalEntry[] {
+  return [...journal, entry].slice(-MAX_JOURNAL_ENTRIES);
+}
+
+function createEntry(
+  day: number,
+  category: SimulationJournalEntry["category"],
+  title: string,
+  description: string
+): SimulationJournalEntry {
+  return { id: `journal-${day}-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, day, date: dateAtDay(day), category, title, description };
+}
+
+/** Creates a deterministic new game from a world seed. */
+export function createNewSimulation(seed: string): SimulationState {
+  if (!seed.trim()) throw new Error("A simulation seed is required");
+  const world = generateWorld({ seed });
+  const inhabited = populateWorld(world);
+  const random = new SeededRandom(`${seed}:simulation-v1`);
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    engineVersion: SIMULATION_ENGINE_VERSION,
+    seed,
+    day: 0,
+    date: START_DATE,
+    status: "paused",
+    speed: 1,
+    rngState: random.getState(),
+    world,
+    inhabited,
+    scheduledEvents: [],
+    journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
+  };
+}
+
+export function setSimulationStatus(
+  state: SimulationState,
+  status: SimulationStatus
+): SimulationState {
+  return { ...state, status };
+}
+
+export function setSimulationSpeed(
+  state: SimulationState,
+  speed: SimulationSpeed
+): SimulationState {
+  if (![1, 2, 4, 8].includes(speed)) throw new RangeError("Unsupported simulation speed");
+  return { ...state, speed };
+}
+
+/** Schedules a dated event. Events are processed in date order, then insertion order. */
+export function scheduleSimulationEvent(
+  state: SimulationState,
+  event: Omit<ScheduledSimulationEvent, "id">
+): SimulationState {
+  if (!Number.isInteger(event.dueDay) || event.dueDay <= state.day) {
+    throw new RangeError("Scheduled events must be placed on a future simulation day");
+  }
+  const id = `event-${event.dueDay}-${state.scheduledEvents.length + 1}`;
+  const scheduledEvents = [...state.scheduledEvents, { ...event, id }]
+    .sort((a, b) => a.dueDay - b.dueDay);
+  return { ...state, scheduledEvents };
+}
+
+/** Advances one or more in-game days. Paused games cannot be advanced accidentally. */
+export function advanceSimulation(
+  state: SimulationState,
+  days = 1
+): SimulationState {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_ADVANCE_DAYS) {
+    throw new RangeError(`days must be an integer between 1 and ${MAX_ADVANCE_DAYS}`);
+  }
+  if (state.status !== "running") return state;
+
+  let day = state.day;
+  let rng = new SeededRandom(state.seed);
+  rng.setState(state.rngState);
+  let journal = [...state.journal];
+  let remaining = [...state.scheduledEvents];
+
+  for (let step = 0; step < days; step += 1) {
+    day += 1;
+    const date = new Date(dateAtDay(day));
+    if (date.getUTCDate() === 1) {
+      journal = appendJournal(journal, createEntry(day, "system", "Point mensuel", "Le moteur clôt le mois et ouvre une nouvelle période de simulation."));
+    }
+    if (date.getUTCMonth() === 0 && date.getUTCDate() === 1) {
+      journal = appendJournal(journal, createEntry(day, "system", "Bilan annuel", "Une nouvelle année de simulation commence."));
+    }
+
+    const due = remaining.filter((event) => event.dueDay <= day);
+    remaining = remaining.filter((event) => event.dueDay > day);
+    for (const event of due) {
+      journal = appendJournal(journal, createEntry(day, "system", event.title, event.description));
+    }
+  }
+
+  return {
+    ...state,
+    day,
+    date: dateAtDay(day),
+    rngState: rng.getState(),
+    scheduledEvents: remaining,
+    journal
+  };
+}
+
+export function createSaveGame(state: SimulationState, savedAt = new Date().toISOString()): SaveGame {
+  return { format: "asteria-save", schemaVersion: SAVE_SCHEMA_VERSION, savedAt, state };
+}
+
+export function serializeSaveGame(state: SimulationState, savedAt?: string): string {
+  return JSON.stringify(createSaveGame(state, savedAt));
+}
+
+export function parseSaveGame(serialized: string): SimulationState {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error("Save file is not valid JSON");
+  }
+  if (!isRecord(parsed) || parsed.format !== "asteria-save") {
+    throw new Error("Unrecognized Asteria save file");
+  }
+  if (parsed.schemaVersion !== SAVE_SCHEMA_VERSION || !isRecord(parsed.state)) {
+    throw new Error("Unsupported save schema version");
+  }
+  const state = parsed.state;
+  if (
+    state.schemaVersion !== SAVE_SCHEMA_VERSION ||
+    state.engineVersion !== SIMULATION_ENGINE_VERSION ||
+    typeof state.seed !== "string" ||
+    !Number.isInteger(state.day) || (state.day as number) < 0 ||
+    typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
+    (state.status !== "paused" && state.status !== "running") ||
+    ![1, 2, 4, 8].includes(state.speed as number) ||
+    !Number.isInteger(state.rngState) ||
+    !Array.isArray(state.scheduledEvents) ||
+    !Array.isArray(state.journal) ||
+    !isRecord(state.world) || !isRecord(state.inhabited)
+  ) {
+    throw new Error("Save file is incomplete or incompatible with this engine version");
+  }
+  if (state.date !== dateAtDay(state.day as number)) {
+    throw new Error("Save date does not match its simulation day");
+  }
+  return state as unknown as SimulationState;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
