@@ -210,6 +210,8 @@ describe("simulation runtime", () => {
       const governing = afterElection.politicalParties.filter((party) => party.stateId === system.stateId && party.status === "governing");
       expect(governing.length).toBeGreaterThan(0);
       expect(governing.reduce((sum, party) => sum + party.support, 0)).toBeCloseTo(system.governmentSupport, 1);
+      const allParties = afterElection.politicalParties.filter((party) => party.stateId === system.stateId);
+      expect(allParties.reduce((sum, party) => sum + party.support, 0)).toBeCloseTo(100, 1);
       expect(system.nextElectionDay).toBe(2922);
     }
   });
