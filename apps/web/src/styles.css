@@ -27,3 +27,7 @@
 .panel-tabs{width:100%;min-width:0}
 .panel-tabs button{min-width:0;padding-left:0;padding-right:0;font-size:7px;letter-spacing:0;white-space:nowrap}
 @media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr) minmax(0,320px)}}
+
+
+/* Desktop: the intelligence panel fills the workspace height and scrolls internally. */
+@media(min-width:761px){.workspace{align-items:stretch}.intel-panel{height:100%;max-height:none;min-height:0;align-self:stretch;overflow-y:auto;overscroll-behavior:contain}}
