@@ -1,0 +1,172 @@
+import { useMemo, useState } from "react";
+import { generateWorld } from "../../../packages/simulation-core/src/world-generator";
+import { populateWorld } from "../../../packages/simulation-core/src/inhabited-world";
+import { generateStateGovernance } from "../../../packages/simulation-core/src/state-governance";
+import { generateMilitaryPresence } from "../../../packages/simulation-core/src/military-presence";
+import { generateCulturalWorld } from "../../../packages/simulation-core/src/culture-language";
+import type { PoliticalState, Settlement } from "../../../packages/simulation-core/src/inhabited-world";
+import type { Biome } from "../../../packages/simulation-core/src/world";
+
+const COLORS = ["#c65f55", "#4e8fbd", "#b78a43", "#6d9b72", "#9474ad", "#bd7297", "#5c9c9b", "#a6a34f", "#8a6e59", "#6f82b5", "#c17b48", "#718c87"];
+const BIOME_COLORS: Record<Biome, string> = {
+  ocean: "#173e59", ice: "#c4d7dc", tundra: "#9daea2", desert: "#c9a66b",
+  grassland: "#82966a", savanna: "#b1a05e", forest: "#496e57",
+  rainforest: "#285b4a", alpine: "#a5a7a3"
+};
+const REGIME_LABELS: Record<string, string> = {
+  parliamentary_republic: "République parlementaire",
+  presidential_republic: "République présidentielle",
+  constitutional_monarchy: "Monarchie constitutionnelle",
+  absolute_monarchy: "Monarchie absolue",
+  one_party_state: "État à parti unique",
+  military_junta: "Junte militaire",
+  transitional_council: "Conseil de transition"
+};
+const INSTITUTION_LABELS: Record<string, string> = {
+  government: "Gouvernement", civil_service: "Administration", justice: "Justice",
+  police: "Police", armed_forces: "Forces armées", public_services: "Services publics"
+};
+const fmt = (value: number) => Math.round(value).toLocaleString("fr-FR");
+const pct = (value: number) => `${Math.round(value * 100)} %`;
+
+export default function App() {
+  const simulation = useMemo(() => {
+    const world = generateWorld({ seed: "asteria-demo" });
+    const inhabited = populateWorld(world);
+    const governance = generateStateGovernance(inhabited);
+    return {
+      world, inhabited, governance,
+      military: generateMilitaryPresence(inhabited, governance),
+      cultures: generateCulturalWorld(inhabited, world.config.width)
+    };
+  }, []);
+  const [selectedStateId, setSelectedStateId] = useState<string | null>(simulation.inhabited.states[0]?.id ?? null);
+  const [mapMode, setMapMode] = useState<"politique" | "relief">("politique");
+  const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "defense">("overview");
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [showSettlements, setShowSettlements] = useState(true);
+
+  const { world, inhabited, governance, military, cultures } = simulation;
+  const selectedState = inhabited.states.find((state) => state.id === selectedStateId) ?? null;
+  const selectedGovernance = governance.find((entry) => entry.stateId === selectedStateId);
+  const selectedMilitary = military.find((entry) => entry.stateId === selectedStateId);
+  const settlements = inhabited.settlements.filter((entry) => entry.stateId === selectedStateId);
+  const capital = settlements.find((entry) => entry.type === "capital");
+  const stateCommunities = cultures.communities
+    .map((entry) => ({ ...entry, localPopulation: entry.populationByState[selectedStateId ?? ""] ?? 0 }))
+    .filter((entry) => entry.localPopulation > 0)
+    .sort((a, b) => b.localPopulation - a.localPopulation);
+  const stateLanguages = cultures.languages
+    .map((entry) => ({ ...entry, localSpeakers: entry.speakersByState[selectedStateId ?? ""] ?? 0 }))
+    .filter((entry) => entry.localSpeakers > 0)
+    .sort((a, b) => b.localSpeakers - a.localSpeakers);
+  const ownerByCell = useMemo(() => {
+    const owners = new Map<number, PoliticalState>();
+    for (const state of inhabited.states) for (const cellId of state.sovereignCellIds) owners.set(cellId, state);
+    return owners;
+  }, [inhabited]);
+  const settlementByCell = useMemo(() => new Map<number, Settlement>(inhabited.settlements.map((entry) => [entry.cellId, entry])), [inhabited]);
+  const totalMilitary = military.reduce((sum, entry) => sum + entry.totalPersonnel, 0);
+
+  const chooseCell = (cellId: number) => {
+    const owner = ownerByCell.get(cellId);
+    if (owner) {
+      setSelectedStateId(owner.id);
+      setPanelOpen(true);
+    }
+  };
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand-lockup"><div className="brand-mark">A</div><div><div className="brand-name">ASTERIA</div><div className="brand-sub">STRATEGIC SIMULATION</div></div></div>
+        <div className="world-status"><span className="status-dot" /> MONDE GÉNÉRÉ <span className="status-divider">/</span> {world.seed.toUpperCase()}</div>
+        <div className="top-actions"><span className="version-tag">ALPHA 0.1</span><button className="icon-button" title="Réduire le panneau" onClick={() => setPanelOpen(!panelOpen)}>☷</button></div>
+      </header>
+
+      <nav className="main-nav">
+        <button className="nav-item active">CARTE STRATÉGIQUE</button>
+        <button className="nav-item" onClick={() => setActiveTab("institutions")}>GOUVERNEMENTS</button>
+        <button className="nav-item" onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
+        <button className="nav-item" onClick={() => setActiveTab("defense")}>DÉFENSE</button>
+        <div className="nav-spacer" /><span className="nav-meta">SIMULATION EN PAUSE</span>
+      </nav>
+
+      <section className="command-strip">
+        <div className="strip-heading"><span className="eyebrow">THÉÂTRE MONDIAL</span><strong>Vue d'ensemble</strong></div>
+        <div className="world-metrics">
+          <div><span>ÉTATS</span><strong>{inhabited.states.length}</strong></div>
+          <div><span>POPULATION</span><strong>{fmt(inhabited.totalPopulation)}</strong></div>
+          <div><span>ÉTABLISSEMENTS</span><strong>{inhabited.settlements.length}</strong></div>
+          <div><span>FORCES ARMÉES</span><strong>{fmt(totalMilitary)}</strong></div>
+        </div>
+      </section>
+
+      <div className={`workspace ${panelOpen ? "" : "panel-hidden"}`}>
+        <section className="map-column">
+          <div className="map-toolbar">
+            <div className="map-title"><span className="live-indicator" /> CARTE DU MONDE <span className="muted">/ {mapMode === "politique" ? "SOUVERAINETÉ" : "BIOMES"}</span></div>
+            <div className="map-controls">
+              <button className={mapMode === "politique" ? "control active" : "control"} onClick={() => setMapMode("politique")}>Politique</button>
+              <button className={mapMode === "relief" ? "control active" : "control"} onClick={() => setMapMode("relief")}>Biomes</button>
+              <button className={showSettlements ? "control active" : "control"} onClick={() => setShowSettlements(!showSettlements)}>Villes</button>
+            </div>
+          </div>
+          <div className="map-stage">
+            <div className="map-grid-glow" />
+            <svg className="world-map" viewBox={`0 0 ${world.config.width * 8} ${world.config.height * 8}`} role="img" aria-label="Carte stratégique interactive du monde d'Asteria">
+              {world.cells.map((cell) => {
+                const owner = ownerByCell.get(cell.id);
+                const selected = owner?.id === selectedStateId;
+                const fill = mapMode === "relief" ? BIOME_COLORS[cell.biome] : owner ? COLORS[inhabited.states.indexOf(owner) % COLORS.length]! : cell.biome === "ocean" ? BIOME_COLORS.ocean : "#777b78";
+                return <rect key={cell.id} x={cell.column * 8} y={cell.row * 8} width="8.15" height="8.15" fill={fill} stroke={selected && mapMode === "politique" ? "#fff1c7" : "none"} strokeWidth={selected ? "1.8" : "0"} onClick={() => chooseCell(cell.id)} className={owner ? "map-cell selectable" : "map-cell"}><title>{owner ? owner.name : "Zone non attribuée"} · {cell.biome}</title></rect>;
+              })}
+              {showSettlements && inhabited.settlements.map((settlement) => {
+                const x = (settlement.cellId % world.config.width + .5) * 8;
+                const y = (Math.floor(settlement.cellId / world.config.width) + .5) * 8;
+                const isCapital = settlement.type === "capital";
+                return <g key={settlement.id} className="settlement-marker" onClick={() => chooseCell(settlement.cellId)}><circle cx={x} cy={y} r={isCapital ? 3.2 : settlement.type === "city" ? 2.2 : 1.35} fill={isCapital ? "#fff0c2" : "#f0eee7"} stroke="#18232b" strokeWidth="1" /><title>{settlement.name} · {fmt(settlement.population)} habitants</title>{isCapital && <circle cx={x} cy={y} r="5.2" fill="none" stroke="#fff0c2" strokeWidth=".8" opacity=".85" />}</g>;
+              })}
+            </svg>
+            <div className="map-coordinates"><span>ASTERIA / PLANISPHÈRE</span><span>144 × 72 CELLS</span></div>
+          </div>
+          <div className="map-legend">
+            {mapMode === "politique" ? inhabited.states.slice(0, 12).map((state, index) => <button key={state.id} className={`legend-entry ${selectedStateId === state.id ? "chosen" : ""}`} onClick={() => { setSelectedStateId(state.id); setPanelOpen(true); }}><i style={{ background: COLORS[index % COLORS.length] }} />{state.name}</button>) : Object.entries(BIOME_COLORS).filter(([name]) => name !== "ocean").map(([name, color]) => <span className="legend-entry" key={name}><i style={{ background: color }} />{name}</span>)}
+          </div>
+          <div className="map-footnote">SOUVERAINETÉ INITIALE · LES FRONTIÈRES ADMINISTRATIVES ET LE CONTRÔLE EFFECTIF SERONT MODÉLISÉS SÉPARÉMENT AU COURS DE LA SIMULATION</div>
+        </section>
+
+        {panelOpen && <aside className="intel-panel">
+          <div className="panel-topline"><span className="eyebrow">FICHE DE RENSEIGNEMENT</span><button className="close-panel" onClick={() => setPanelOpen(false)} aria-label="Fermer le panneau">×</button></div>
+          {selectedState ? <>
+            <div className="state-heading"><div className="state-emblem" style={{ background: COLORS[inhabited.states.indexOf(selectedState) % COLORS.length] }}>{selectedState.name.slice(0, 1)}</div><div><div className="eyebrow">ÉTAT SOUVERAIN</div><h1>{selectedState.name}</h1><div className="state-subtitle">{REGIME_LABELS[selectedGovernance?.regime ?? ""] ?? "Régime non défini"}</div></div></div>
+            <div className="panel-tabs">
+              <button className={activeTab === "overview" ? "selected" : ""} onClick={() => setActiveTab("overview")}>ÉTAT</button>
+              <button className={activeTab === "institutions" ? "selected" : ""} onClick={() => setActiveTab("institutions")}>INSTITUTIONS</button>
+              <button className={activeTab === "society" ? "selected" : ""} onClick={() => setActiveTab("society")}>SOCIÉTÉ</button>
+              <button className={activeTab === "defense" ? "selected" : ""} onClick={() => setActiveTab("defense")}>DÉFENSE</button>
+            </div>
+            {activeTab === "overview" && <>
+              <div className="section-caption">INDICATEURS NATIONAUX</div>
+              <div className="stat-grid">
+                <div className="stat-card"><span>POPULATION</span><strong>{fmt(selectedState.population)}</strong></div>
+                <div className="stat-card"><span>TERRITOIRE</span><strong>{fmt(selectedState.sovereignCellIds.length)} <small>cellules</small></strong></div>
+                <div className="stat-card"><span>VILLES & BOURGS</span><strong>{settlements.length}</strong></div>
+                <div className="stat-card"><span>CAPITALE</span><strong className="capital-value">{capital?.name ?? "—"}</strong></div>
+              </div>
+              <div className="section-caption spaced">CENTRES DE POPULATION</div>
+              <div className="settlement-list">{settlements.slice().sort((a,b) => b.population-a.population).map((entry) => <div className="settlement-row" key={entry.id}><div><strong>{entry.name}</strong><span>{entry.type === "capital" ? "CAPITALE" : entry.type === "city" ? "VILLE" : "BOURG"}</span></div><b>{fmt(entry.population)}</b></div>)}</div>
+              <div className="section-caption spaced">REPÈRES HISTORIQUES</div>
+              <div className="history-list">{selectedGovernance?.history.map((event) => <div className="history-item" key={event.id}><span>IL Y A {event.yearsAgo} ANS</span><strong>{event.title}</strong><p>{event.description}</p></div>)}</div>
+            </>}
+            {activeTab === "institutions" && <><div className="section-caption">CAPACITÉ INSTITUTIONNELLE</div><p className="panel-intro">État initial des institutions. Ces indicateurs évolueront avec les décisions politiques et les événements.</p>{selectedGovernance?.institutions.map((institution) => <div className="institution-card" key={institution.type}><div className="institution-title">{INSTITUTION_LABELS[institution.type]}<span>{pct(institution.capacity)}</span></div><div className="meter"><i style={{ width: pct(institution.capacity) }} /></div><div className="institution-meta"><span>Autonomie {pct(institution.autonomy)}</span><span>Légitimité {pct(institution.legitimacy)}</span></div></div>)}</>}
+            {activeTab === "society" && <><div className="section-caption">COMMUNAUTÉS CULTURELLES</div><p className="panel-intro">Répartition initiale des communautés présentes dans cet État. Les identités culturelles ne se confondent pas avec les frontières.</p>{stateCommunities.map((community) => <div className="group-row" key={community.id}><div><strong>{community.name}</strong><span>COMMUNAUTÉ</span></div><b>{fmt(community.localPopulation)}</b></div>)}<div className="section-caption spaced">LANGUES</div>{stateLanguages.map((language) => <div className="group-row" key={language.id}><div><strong>{language.name}</strong><span>LANGUE</span></div><b>{fmt(language.localSpeakers)} <small>locuteurs</small></b></div>)}</>}
+            {activeTab === "defense" && <><div className="section-caption">FORCES ARMÉES</div><div className="stat-grid"><div className="stat-card"><span>ACTIFS</span><strong>{fmt(selectedMilitary?.totalPersonnel ?? 0)}</strong></div><div className="stat-card"><span>RÉSERVES</span><strong>{fmt(selectedMilitary?.reservePersonnel ?? 0)}</strong></div><div className="stat-card"><span>PRÉPARATION</span><strong>{pct(selectedMilitary?.readiness ?? 0)}</strong></div><div className="stat-card"><span>COHÉSION</span><strong>{pct(selectedMilitary?.cohesion ?? 0)}</strong></div></div><div className="section-caption spaced">FORMATIONS</div>{selectedMilitary?.formations.map((formation) => { const place = inhabited.settlements.find((entry) => entry.id === formation.settlementId); return <div className="group-row" key={formation.id}><div><strong>{place?.name ?? "Position inconnue"}</strong><span>{formation.type.replaceAll("_", " ").toUpperCase()}</span></div><b>{fmt(formation.personnel)}</b></div>; })}</>}
+          </> : <div className="empty-panel"><strong>Aucun État sélectionné</strong><span>Sélectionnez un territoire sur la carte.</span></div>}
+          <div className="panel-footer">DONNÉES GÉNÉRÉES · VERSION {world.generatorVersion}</div>
+        </aside>}
+      </div>
+      <footer className="bottom-status"><span><i /> MOTEUR DÉTERMINISTE</span><span>SEED {world.seed}</span><span>{world.cells.length.toLocaleString("fr-FR")} CELLULES</span><span className="footer-right">ASTERIA DEVELOPMENT BUILD</span></footer>
+    </main>
+  );
+}
