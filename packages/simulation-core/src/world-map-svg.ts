@@ -102,7 +102,7 @@ export function renderWorldMapSvg(world: GeneratedWorld, cellSize = 5): string {
   </style>
   <rect width="100%" height="100%" fill="#101c29"/>
   <text x="0" y="18" class="main-title">ASTERIA — WORLD GENERATION ${world.generatorVersion}</text>
-  <text x="0" y="31" class="subtitle">Seed: ${escapeXml(world.seed)} · ${world.config.plateCount} plates · Land ${(world.summary.landFraction * 100).toFixed(1)}%</text>
+  <text x="0" y="31" class="subtitle">Seed: ${escapeXml(world.seed)} · ${world.config.plateCount} plates · Land ${(world.summary.landFraction * 100).toFixed(1)}% · Continental crust ${(world.summary.continentalCrustFraction * 100).toFixed(1)}%</text>
   <g transform="translate(0 ${y1})">${platePanel}</g>
   <g transform="translate(0 ${y2})">${crustPanel}</g>
   <g transform="translate(0 ${y3})">${elevationPanel}</g>
