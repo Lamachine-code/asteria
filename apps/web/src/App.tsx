@@ -158,12 +158,6 @@ export default function App() {
             </svg>
             <div className="map-coordinates"><span>ASTERIA / PLANISPHÈRE</span><span>144 × 72 CELLS</span></div>
           </div>
-          <div className="map-legend">
-            {mapMode === "politique" ? inhabited.states.slice(0, 12).map((state, index) => <button key={state.id} className={`legend-entry ${selectedStateId === state.id ? "chosen" : ""}`} onClick={() => { setSelectedStateId(state.id); setPanelOpen(true); }}><i style={{ background: COLORS[index % COLORS.length] }} />{state.name}</button>) : Object.entries(BIOME_COLORS).filter(([name]) => name !== "ocean").map(([name, color]) => <span className="legend-entry" key={name}><i style={{ background: color }} />{name}</span>)}
-          </div>
-          <div className="map-footnote">SOUVERAINETÉ INITIALE · LES FRONTIÈRES ADMINISTRATIVES ET LE CONTRÔLE EFFECTIF SERONT MODÉLISÉS SÉPARÉMENT AU COURS DE LA SIMULATION</div>
-        </section>
-
         {panelOpen && <aside className="intel-panel">
           <div className="panel-topline"><span className="eyebrow">FICHE DE RENSEIGNEMENT</span><button className="close-panel" onClick={() => setPanelOpen(false)} aria-label="Fermer le panneau">×</button></div>
           {selectedState ? <>
@@ -195,6 +189,13 @@ export default function App() {
           </> : <div className="empty-panel"><strong>Aucun État sélectionné</strong><span>Sélectionnez un territoire sur la carte.</span></div>}
           <div className="panel-footer">DONNÉES GÉNÉRÉES · VERSION {world.generatorVersion}</div>
         </aside>}
+          <div className="map-legend">
+            {mapMode === "politique" ? inhabited.states.slice(0, 12).map((state, index) => <button key={state.id} className={`legend-entry ${selectedStateId === state.id ? "chosen" : ""}`} onClick={() => { setSelectedStateId(state.id); setPanelOpen(true); }}><i style={{ background: COLORS[index % COLORS.length] }} />{state.name}</button>) : Object.entries(BIOME_COLORS).filter(([name]) => name !== "ocean").map(([name, color]) => <span className="legend-entry" key={name}><i style={{ background: color }} />{name}</span>)}
+          </div>
+          <div className="map-footnote">SOUVERAINETÉ INITIALE · LES FRONTIÈRES ADMINISTRATIVES ET LE CONTRÔLE EFFECTIF SERONT MODÉLISÉS SÉPARÉMENT AU COURS DE LA SIMULATION</div>
+        </section>
+
+
       </div>
       <footer className="bottom-status"><span><i /> MOTEUR DÉTERMINISTE</span><span>SEED {world.seed}</span><span>{world.cells.length.toLocaleString("fr-FR")} CELLULES</span><span className="footer-right">ASTERIA DEVELOPMENT BUILD</span></footer>
     </main>
