@@ -91,6 +91,22 @@ export function initializeElectionSystems(
   });
 }
 
+/** Keeps the coalition mandate aligned with monthly changes in party support. */
+export function refreshElectionSystems(
+  systems: readonly StateElectionSystem[],
+  parties: readonly PoliticalParty[]
+): readonly StateElectionSystem[] {
+  return systems.map((system) => {
+    const coalition = parties.filter((party) => system.governingPartyIds.includes(party.id));
+    const metrics = coalitionMetrics(coalition);
+    return {
+      ...system,
+      governmentSupport: metrics.support,
+      coalitionStability: metrics.stability
+    };
+  });
+}
+
 /** Resolves every election due on the current simulation day. */
 export function resolveDueElections(
   systems: readonly StateElectionSystem[],
