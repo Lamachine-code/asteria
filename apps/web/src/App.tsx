@@ -30,7 +30,8 @@ const INSTITUTION_LABELS: Record<string, string> = {
   police: "Police", armed_forces: "Forces armées", public_services: "Services publics"
 };
 const fmt = (value: number) => Math.round(value).toLocaleString("fr-FR");
-const pct = (value: number) => `${Math.round(value * 100)} %`;\nconst compact = (value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+const pct = (value: number) => `${Math.round(value * 100)} %`;
+const compact = (value: number) => new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 export default function App() {
   const [game, setGame] = useState(() => {
@@ -70,7 +71,8 @@ export default function App() {
   const { world, inhabited, governance, military, cultures } = simulation;
   const selectedState = inhabited.states.find((state) => state.id === selectedStateId) ?? null;
   const selectedGovernance = governance.find((entry) => entry.stateId === selectedStateId);
-  const selectedMilitary = military.find((entry) => entry.stateId === selectedStateId);\n  const selectedEconomy = game.economies.find((entry) => entry.stateId === selectedStateId);
+  const selectedMilitary = military.find((entry) => entry.stateId === selectedStateId);
+  const selectedEconomy = game.economies.find((entry) => entry.stateId === selectedStateId);
   const settlements = inhabited.settlements.filter((entry) => entry.stateId === selectedStateId);
   const capital = settlements.find((entry) => entry.type === "capital");
   const stateCommunities = cultures.communities
