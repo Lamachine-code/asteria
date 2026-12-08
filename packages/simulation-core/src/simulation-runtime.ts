@@ -100,6 +100,7 @@ export function createNewSimulation(seed: string): SimulationState {
   const world = generateWorld({ seed });
   const inhabited = populateWorld(world);
   const random = new SeededRandom(`${seed}:simulation-v1`);
+  const governance = generateStateGovernance(inhabited);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
@@ -115,8 +116,8 @@ export function createNewSimulation(seed: string): SimulationState {
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
-    governance: generateStateGovernance(inhabited),
-    politicalParties: initializePoliticalParties(inhabited, generateStateGovernance(inhabited)),
+    governance,
+    politicalParties: initializePoliticalParties(inhabited, governance),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -211,8 +212,17 @@ export function advanceSimulation(
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
       politicalGroups = groupUpdate.groups;
+      const previousParties = politicalParties;
       const partyUpdate = updatePoliticalParties(politicalParties, politicalClimates, groupUpdate.stateSignals);
       politicalParties = partyUpdate.parties;
+      for (const party of politicalParties) {
+        const previous = previousParties.find((entry) => entry.id === party.id);
+        if (previous && party.status === "governing" && Math.abs(party.support - previous.support) >= 1) {
+          const stateName = inhabited.states.find((entry) => entry.id === party.stateId)?.name ?? party.stateId;
+          const trend = party.support > previous.support ? "renforce" : "perd";
+          journal = appendJournal(journal, createEntry(day, "politics", "Évolution du bloc au pouvoir", stateName + " : " + party.name + " " + trend + " du soutien politique (" + Math.round(previous.support) + " % → " + Math.round(party.support) + " %)."));
+        }
+      }
       const politicalUpdate = updatePoliticalClimates(politicalClimates, economies, groupUpdate.stateSignals, partyUpdate.stateSignals);
       politicalClimates = politicalUpdate.climates;
       governance = updateInstitutionalGovernance(governance, politicalClimates, economies);
