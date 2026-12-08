@@ -147,8 +147,9 @@ export function setSimulationSpeed(
 export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAction): SimulationState {
   const governance = state.governance.find((entry) => entry.stateId === state.player.stateId);
   if (!governance) throw new Error("The player government is unavailable");
-  const governingSupport = state.politicalParties.filter((party) => party.stateId === state.player.stateId && party.status === "governing").reduce((sum, party) => sum + party.support, 0);
-  const result = enactPlayerPolicy(state.player, state.economies, governance, action, governingSupport);
+  const mandate = state.elections.find((entry) => entry.stateId === state.player.stateId);
+  const governingSupport = mandate?.governmentSupport ?? state.politicalParties.filter((party) => party.stateId === state.player.stateId && party.status === "governing").reduce((sum, party) => sum + party.support, 0);
+  const result = enactPlayerPolicy(state.player, state.economies, governance, action, governingSupport, mandate?.coalitionStability ?? 60);
   const direction = result.newRate > result.previousRate ? "augmentées" : "réduites";
   const delta = Math.round(Math.abs(result.newRate - result.previousRate) * 1000) / 10;
   const implementation = Math.round(result.implementationRate * 100);
