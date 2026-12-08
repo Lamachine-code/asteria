@@ -6,8 +6,8 @@ import type { InhabitedWorld } from "./inhabited-world.js";
 import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
 
-export const SAVE_SCHEMA_VERSION = 1;
-export const SIMULATION_ENGINE_VERSION = "0.1.0";
+export const SAVE_SCHEMA_VERSION = 2;
+export const SIMULATION_ENGINE_VERSION = "0.2.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -44,6 +44,7 @@ export interface SimulationState {
   readonly rngState: number;
   readonly world: GeneratedWorld;
   readonly inhabited: InhabitedWorld;
+  readonly economies: readonly StateEconomy[];
   readonly scheduledEvents: readonly ScheduledSimulationEvent[];
   readonly journal: readonly SimulationJournalEntry[];
 }
@@ -94,6 +95,7 @@ export function createNewSimulation(seed: string): SimulationState {
     rngState: random.getState(),
     world,
     inhabited,
+    economies: initializeStateEconomies(inhabited),
     scheduledEvents: [],
     journal: [createEntry(0, "system", "Nouvelle partie", "Le monde est généré. La simulation est prête.") ]
   };
@@ -142,6 +144,8 @@ export function advanceSimulation(
   let rng = new SeededRandom(state.seed);
   rng.setState(state.rngState);
   let journal = [...state.journal];
+  let inhabited = state.inhabited;
+  let economies = state.economies;
   let remaining = [...state.scheduledEvents];
 
   for (let step = 0; step < days; step += 1) {
@@ -174,6 +178,8 @@ export function advanceSimulation(
     ...state,
     day,
     date: dateAtDay(day),
+    inhabited,
+    economies,
     rngState: rng.getState(),
     scheduledEvents: remaining,
     journal
