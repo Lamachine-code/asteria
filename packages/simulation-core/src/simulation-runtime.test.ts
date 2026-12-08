@@ -91,6 +91,10 @@ describe("simulation runtime", () => {
     expect(updated.player.politicalCapital).toBe(initial.player.politicalCapital - 20);
     expect(updated.journal.at(-1)?.category).toBe("politics");
     expect(updated.journal.at(-1)?.title).toBe("Directive budgétaire adoptée");
+    const monthEnd = advanceSimulation(setSimulationStatus(updated, "running"), 31);
+    const monthEconomy = monthEnd.economies.find((entry) => entry.stateId === stateId)!;
+    expect(monthEconomy.lastMonthlyExpenditure).toBe(Math.round(monthEconomy.annualGDP * after.publicSpendingRate / 12));
+    expect(monthEnd.player.politicalCapital).toBe(45);
     expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
   });
 
