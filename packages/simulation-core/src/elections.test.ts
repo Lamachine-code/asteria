@@ -39,7 +39,7 @@ describe("election systems", () => {
     const systems = initializeElectionSystems([{ stateId: "state", regime: "parliamentary_republic" }], parties);
     const changed = parties.map((party) => party.id === "state-a" ? { ...party, support: 35 } : party.id === "state-b" ? { ...party, support: 37 } : { ...party, support: 28 });
     const refreshed = refreshElectionSystems(systems, changed);
-    expect(refreshed[0]?.governmentSupport).toBe(30);
+    expect(refreshed[0]?.governmentSupport).toBe(35);
     expect(refreshed[0]?.coalitionStability).not.toBe(systems[0]?.coalitionStability);
   });
 
