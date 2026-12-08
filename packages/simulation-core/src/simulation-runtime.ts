@@ -5,8 +5,8 @@ import type { GeneratedWorld } from "./world.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
-import { initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
-import type { PlayerCharacter } from "./player-agency.js";
+import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
+import type { PlayerCharacter, PlayerPolicyAction } from "./player-agency.js";
 
 export const SAVE_SCHEMA_VERSION = 3;
 export const SIMULATION_ENGINE_VERSION = "0.3.0";
@@ -118,6 +118,24 @@ export function setSimulationSpeed(
 ): SimulationState {
   if (![1, 2, 4, 8].includes(speed)) throw new RangeError("Unsupported simulation speed");
   return { ...state, speed };
+}
+
+/** Applies a validated player policy and records its immediate political decision. */
+export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAction): SimulationState {
+  const result = enactPlayerPolicy(state.player, state.economies, action);
+  const direction = result.newRate > result.previousRate ? "augmentées" : "réduites";
+  const delta = Math.round(Math.abs(result.newRate - result.previousRate) * 100);
+  return {
+    ...state,
+    player: result.player,
+    economies: result.economies,
+    journal: appendJournal(state.journal, createEntry(
+      state.day,
+      "politics",
+      "Directive budgétaire adoptée",
+      `En qualité de ministre des finances, vous avez ${direction} les dépenses publiques de ${state.inhabited.states.find((entry) => entry.id === state.player.stateId)?.name ?? "votre État"} de ${delta} point de pourcentage. Le nouvel objectif représente ${Math.round(result.newRate * 100)} % du PIB ; ses effets seront comptabilisés à la prochaine clôture mensuelle.`
+    ))
+  };
 }
 
 /** Schedules a dated event. Events are processed in date order, then insertion order. */
