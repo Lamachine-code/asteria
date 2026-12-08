@@ -71,11 +71,11 @@ describe("simulation runtime", () => {
 
   it("migrates version 1 saves by initializing economy data", () => {
     const initial = createNewSimulation("legacy-save-test");
+    const { economies: _economies, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 1, savedAt: "2026-01-01T00:00:00.000Z",
-      state: { ...initial, schemaVersion: 1, engineVersion: "0.1.0" }
+      state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
-    delete (legacy.state as Partial<typeof initial>).economies;
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(2);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
