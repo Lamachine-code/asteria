@@ -8,7 +8,8 @@ describe("renderWorldMapSvg", () => {
     const svg = renderWorldMapSvg(world);
     expect(svg).toContain("<svg");
     expect(svg).toContain("TECTONIC PLATES");
-    expect(svg).toContain("ELEVATION / CONTINENTS");
+    expect(svg).toContain("CONTINENTAL / OCEANIC CRUST");
+    expect(svg).toContain("ELEVATION / BATHYMETRY");
     expect(svg).toContain("PLATE BOUNDARIES");
     expect(svg).toContain("svg-test");
   });
