@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateStateGovernance } from "./state-governance.js";
 import { estimatePolicyEffectiveness } from "./player-agency.js";
-import { generateStateGovernance } from "./state-governance.js";
 import {
   advanceSimulation, applyPlayerPolicy, createNewSimulation, parseSaveGame, scheduleSimulationEvent,
   serializeSaveGame, setSimulationSpeed, setSimulationStatus
@@ -13,6 +12,12 @@ describe("simulation runtime", () => {
     const b = createNewSimulation("runtime-test");
     expect(a.world.cells).toEqual(b.world.cells);
     expect(a.inhabited.states).toEqual(b.inhabited.states);
+    expect(a.politicalParties).toEqual(b.politicalParties);
+    expect(a.politicalParties).toHaveLength(a.inhabited.states.length * 3);
+    for (const state of a.inhabited.states) {
+      const parties = a.politicalParties.filter((party) => party.stateId === state.id);
+      expect(parties.reduce((sum, party) => sum + party.support, 0)).toBeCloseTo(100, 1);
+    }
     expect(a.date).toBe("2000-01-01T00:00:00.000Z");
     expect(a.status).toBe("paused");
   });
@@ -80,7 +85,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(6);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -105,6 +110,8 @@ describe("simulation runtime", () => {
     expect(monthEnd.politicalClimates.find((entry) => entry.stateId === stateId)?.lastMonthlyApprovalChange).not.toBeUndefined();
     expect(monthEnd.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
     expect(monthEnd.governance).toHaveLength(initial.inhabited.states.length);
+    expect(monthEnd.politicalParties).toHaveLength(initial.inhabited.states.length * 3);
+    expect(monthEnd.politicalParties).not.toEqual(initial.politicalParties);
     expect(monthEnd.governance).not.toEqual(initial.governance);
     expect(() => applyPlayerPolicy({ ...updated, player: { ...updated.player, politicalCapital: 0 } }, "decrease_public_spending")).toThrow();
   });
@@ -117,7 +124,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(5);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
@@ -174,8 +181,20 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(6);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.governance).toEqual(generateStateGovernance(initial.inhabited));
+  });
+
+  it("migrates version 6 saves by initializing political parties", () => {
+    const initial = createNewSimulation("version-six-migration-test");
+    const { politicalParties: _politicalParties, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 6, savedAt: "2026-12-08T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(7);
+    expect(restored.politicalParties).toHaveLength(initial.inhabited.states.length * 3);
   });
 
   it("validates speed and rejects malformed saves", () => {
