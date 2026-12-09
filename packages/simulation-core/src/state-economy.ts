@@ -1,5 +1,6 @@
 import { SeededRandom } from "./random.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
+import type { SpatialWorld } from "./spatial-world.js";
 
 export interface PolicyImplementationLevels {
   readonly socialProtection: number;
@@ -104,7 +105,8 @@ export function applyAnnualPopulationGrowth(
 /** Closes one fiscal month. Deficits consume treasury, then increase debt; surpluses repay debt first. */
 export function closeMonthlyBudgets(
   inhabited: InhabitedWorld,
-  economies: readonly StateEconomy[]
+  economies: readonly StateEconomy[],
+  spatial?: SpatialWorld
 ): EconomyUpdate {
   const populationByState = new Map(inhabited.states.map((state) => [state.id, state.population]));
   const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
