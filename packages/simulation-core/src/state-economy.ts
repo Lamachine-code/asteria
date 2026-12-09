@@ -1,8 +1,17 @@
 import { SeededRandom } from "./random.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 
+export interface PolicyImplementationLevels {
+  readonly socialProtection: number;
+  readonly defense: number;
+  readonly economicRegulation: number;
+  readonly infrastructure: number;
+}
+
 export interface StateEconomy {
   readonly stateId: string;
+  /** Actual execution of non-fiscal government commitments, 0..100. */
+  readonly policyImplementation?: PolicyImplementationLevels;
   readonly gdpPerCapita: number;
   readonly annualGDP: number;
   readonly taxRate: number;
@@ -35,6 +44,7 @@ export function initializeStateEconomies(world: InhabitedWorld): readonly StateE
     const monthlyExpenditure = annualGDP * publicSpendingRate / 12;
     return {
       stateId: state.id,
+      policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 0 },
       gdpPerCapita,
       annualGDP,
       taxRate,
