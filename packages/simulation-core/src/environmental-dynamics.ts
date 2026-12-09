@@ -20,11 +20,14 @@ export function initializeEnvironmentalConditions(
   const timberByCell = new Map(
     spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.timber])
   );
+  const mineralsByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.minerals])
+  );
   return world.cells.map((cell) => ({
     cellId: cell.id,
     forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
     soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100,
-    mineralStock: (spatial.resourcePotentials.find((entry) => entry.cellId === cell.id)?.values.minerals ?? 0) * 100
+    mineralStock: (mineralsByCell.get(cell.id) ?? 0) * 100
   }));
 }
 
