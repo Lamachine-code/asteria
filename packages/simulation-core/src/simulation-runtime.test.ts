@@ -120,6 +120,21 @@ describe("simulation runtime", () => {
     }
   });
 
+  it("migrates forest-only environmental saves by initializing soil fertility", () => {
+    const initial = createNewSimulation("soil-environment-migration-test");
+    const legacyEnvironment = initial.environment.map(({ cellId, forestCover }) => ({ cellId, forestCover }));
+    const legacy = {
+      format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...initial, environment: legacyEnvironment }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.environment).toHaveLength(initial.environment.length);
+    for (const condition of restored.environment) {
+      expect(condition.soilFertility).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.soilFertility);
+      expect(condition.forestCover).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.forestCover);
+    }
+  });
+
   it("migrates version 1 saves by initializing economy data", () => {
     const initial = createNewSimulation("legacy-save-test");
     const { economies: _economies, environment: _environment, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
