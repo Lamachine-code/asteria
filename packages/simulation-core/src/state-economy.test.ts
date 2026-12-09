@@ -95,6 +95,39 @@ describe("state economy and population", () => {
     expect(withGeography.economies).toHaveLength(inhabited.states.length);
   });
 
+  it("makes sector output respond to infrastructure and regulatory execution", () => {
+    const base = initializeStateEconomies(inhabited, buildSpatialWorld(
+      generateWorld({ seed: "economy-test" }), inhabited
+    ));
+    const baseline = closeMonthlyBudgets(inhabited, base);
+    const policyDriven = closeMonthlyBudgets(inhabited, base.map((economy) => ({
+      ...economy,
+      policyImplementation: {
+        socialProtection: 0,
+        defense: 0,
+        economicRegulation: 100,
+        infrastructure: 100
+      }
+    })), buildSpatialWorld(generateWorld({ seed: "economy-test" }), inhabited));
+
+    for (let index = 0; index < base.length; index += 1) {
+      const before = baseline.economies[index]!;
+      const after = policyDriven.economies[index]!;
+      for (const sector of before.sectors ?? []) {
+        const updated = after.sectors?.find((entry) => entry.sector === sector.sector);
+        expect(updated).toBeDefined();
+        expect(updated!.annualOutput).toBeGreaterThanOrEqual(sector.annualOutput);
+      }
+      const miningBefore = before.sectors?.find((entry) => entry.sector === "mining")?.annualOutput ?? 0;
+      const miningAfter = after.sectors?.find((entry) => entry.sector === "mining")?.annualOutput ?? 0;
+      const agricultureBefore = before.sectors?.find((entry) => entry.sector === "agriculture")?.annualOutput ?? 0;
+      const agricultureAfter = after.sectors?.find((entry) => entry.sector === "agriculture")?.annualOutput ?? 0;
+      if (miningBefore > 0 && agricultureBefore > 0) {
+        expect((miningAfter / miningBefore)).toBeGreaterThanOrEqual(agricultureAfter / agricultureBefore);
+      }
+    }
+  });
+
   it("closes monthly budgets and records deficits or surpluses", () => {
     const economies = initializeStateEconomies(inhabited);
     const result = closeMonthlyBudgets(inhabited, economies);
