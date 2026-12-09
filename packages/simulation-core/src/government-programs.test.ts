@@ -17,6 +17,23 @@ describe("government programme implementation", () => {
     }
   });
 
+  it("gradually implements non-fiscal commitments as measurable policy execution", () => {
+    const state = createNewSimulation("government-policy-execution-test");
+    const result = applyGovernmentPrograms(state.economies, state.politicalParties, state.elections, state.governance);
+    for (const economy of result.economies) {
+      const levels = economy.policyImplementation;
+      expect(levels).toBeDefined();
+      for (const value of Object.values(levels!)) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(100);
+      }
+    }
+    expect(result.changes.some((change) => change.implementationChanges.length > 0)).toBe(true);
+    expect(result.changes.every((change) =>
+      change.implementationChanges.every((entry) => Math.abs(entry.current - entry.previous) <= 1.56)
+    )).toBe(true);
+  });
+
   it("uses the elected coalition rather than every party in the state", () => {
     const state = createNewSimulation("government-coalition-program-test");
     const economy = state.economies[0]!;
