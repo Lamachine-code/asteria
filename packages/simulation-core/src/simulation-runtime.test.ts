@@ -238,7 +238,7 @@ describe("simulation runtime", () => {
   it("upgrades legacy party records with stable ideology and an initial programme", () => {
     const initial = createNewSimulation("party-platform-migration-test");
     const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, ...party }) => party);
-    const upgraded = normalizePoliticalParties(legacyParties as typeof initial.politicalParties);
+    const upgraded = normalizePoliticalParties(legacyParties as unknown as typeof initial.politicalParties);
     expect(upgraded).toHaveLength(initial.politicalParties.length);
     expect(upgraded.every((party) => party.ideology && party.program && party.strategicFlexibility >= 0)).toBe(true);
     expect(upgraded.map((party) => party.ideology)).toEqual(initial.politicalParties.map((party) => party.ideology));
