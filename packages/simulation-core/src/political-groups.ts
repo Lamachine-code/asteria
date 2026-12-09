@@ -80,8 +80,14 @@ export function updatePoliticalGroups(
     const fiscalHealth = clamp(0.5 + economy.lastMonthlyBalance / revenue, 0, 1);
     const preferenceGap = economy.publicSpendingRate - group.preferredSpendingRate;
     const policyFit = 1 - Math.min(1, Math.abs(preferenceGap) / 0.18);
+    const implementation = economy.policyImplementation;
+    const serviceExecution = implementation?.socialProtection ?? 0;
+    const infrastructureExecution = implementation?.infrastructure ?? 0;
+    const constituencyBenefit = group.type === "public_service_constituencies"
+      ? serviceExecution * 0.12
+      : group.type === "territorial_interests" ? infrastructureExecution * 0.12 : 0;
     const fiscalWeight = group.type === "economic_organizations" ? 0.65 : 0.35;
-    const targetSatisfaction = policyFit * (1 - fiscalWeight) * 100 + fiscalHealth * fiscalWeight * 100;
+    const targetSatisfaction = clamp(policyFit * (1 - fiscalWeight) * 100 + fiscalHealth * fiscalWeight * 100 + constituencyBenefit, 0, 100);
     const rawChange = (targetSatisfaction - group.satisfaction) * 0.12;
     const satisfactionChange = Math.round(clamp(rawChange, -2.5, 2.5) * 10) / 10;
     const satisfaction = Math.round(clamp(group.satisfaction + satisfactionChange, 0, 100) * 10) / 10;
