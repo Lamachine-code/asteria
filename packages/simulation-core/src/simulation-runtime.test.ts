@@ -244,7 +244,7 @@ describe("simulation runtime", () => {
     expect(upgraded.map((party) => party.ideology)).toEqual(initial.politicalParties.map((party) => party.ideology));
   });
 
-  it("migrates version 8 saves through party platforms to schema 10", () => {
+  it("migrates version 8 saves through party platforms to schema 11", () => {
     const initial = createNewSimulation("version-eight-migration-test");
     const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, lastStrategyReviewDay: _reviewDay, lastProgramRevisionDay: _revisionDay, lastProgramRevisionReason: _reason, ...party }) => party);
     const legacy = {
@@ -269,6 +269,12 @@ describe("simulation runtime", () => {
     expect(restored.electorates.every((entry) => entry.blocs.length === 4)).toBe(true);
   });
 
+
+  it("reviews party strategy periodically during monthly simulation", () => {
+    const initial = setSimulationStatus(createNewSimulation("party-strategy-runtime-test"), "running");
+    const advanced = advanceSimulation(initial, 200);
+    expect(advanced.politicalParties.every((party) => party.lastStrategyReviewDay >= 180)).toBe(true);
+  });
 
   it("migrates schema 10 saves and initializes adaptive party strategy metadata", () => {
     const initial = createNewSimulation("version-ten-migration-test");
