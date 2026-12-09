@@ -175,10 +175,29 @@ export function closeMonthlyBudgets(
       debt -= repayment;
       treasury += balance - repayment;
     }
-    const sectors = economy.sectors?.map((sector) => ({
-      ...sector,
-      annualOutput: Math.round(sector.annualOutput * (annualGDP / Math.max(1, economy.annualGDP)))
-    }));
+    const infrastructureExecution = infrastructure * geographicReadiness;
+    const sectorSensitivity: Record<EconomicSectorId, { infrastructure: number; regulation: number }> = {
+      agriculture: { infrastructure: 0.55, regulation: 0.15 },
+      forestry: { infrastructure: 0.35, regulation: 0.10 },
+      mining: { infrastructure: 0.45, regulation: 0.40 },
+      energy: { infrastructure: 0.50, regulation: 0.30 }
+    };
+    const sectors = economy.sectors?.map((sector) => {
+      const sensitivity = sectorSensitivity[sector.sector];
+      // Sector output responds to the policies that actually reach the economy.
+      // Logistics matter most for land-based production; regulation matters more
+      // for capital-intensive extraction and energy networks.
+      const sectorGrowth = infrastructureExecution * sensitivity.infrastructure * 0.0005
+        + regulatoryExecution * sensitivity.regulation * 0.00025;
+      return {
+        ...sector,
+        annualOutput: Math.round(
+          sector.annualOutput
+          * (annualGDP / Math.max(1, economy.annualGDP))
+          * (1 + sectorGrowth)
+        )
+      };
+    });
     const next = {
       ...economy, ...(sectors ? { sectors } : {}), gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
       lastMonthlyRevenue: revenue, lastMonthlyExpenditure: expenditure, lastMonthlyBalance: balance
