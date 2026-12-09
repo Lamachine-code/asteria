@@ -1,5 +1,5 @@
 import type { StateEconomy } from "./state-economy.js";
-import type { PoliticalParty } from "./political-parties.js";
+import type { PoliticalParty, PartyProgram } from "./political-parties.js";
 import type { StateElectionSystem } from "./elections.js";
 import type { StateGovernance, InstitutionType } from "./state-governance.js";
 
@@ -49,7 +49,7 @@ export function applyGovernmentPrograms(
     if (governing.length === 0) return economy;
 
     const totalWeight = governing.reduce((sum, party) => sum + Math.max(1, party.support), 0);
-    const weighted = (key: "taxation" | "publicSpending") =>
+    const weighted = (key: keyof PartyProgram) =>
       governing.reduce((sum, party) => sum + party.program[key] * Math.max(1, party.support), 0) / totalWeight;
 
     // Keep the first economic model bounded while allowing programmes to create visibly
