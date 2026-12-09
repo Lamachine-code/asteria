@@ -294,6 +294,7 @@ export function advanceSimulation(
     player,
     politicalClimates,
     politicalGroups,
+    electorates,
     governance,
     politicalParties,
     elections,
