@@ -38,6 +38,29 @@ describe("political interest groups", () => {
       signal.weightedMobilization <= 100)).toBe(true);
   });
 
+  it("lets social protection and infrastructure execution improve their constituencies gradually", () => {
+    const initial = initializePoliticalGroups(inhabited);
+    const baseline = updatePoliticalGroups(initial, economies);
+    const implemented = updatePoliticalGroups(initial, economies.map((economy) => ({
+      ...economy,
+      policyImplementation: {
+        socialProtection: 100,
+        defense: 0,
+        economicRegulation: 0,
+        infrastructure: 100
+      }
+    })));
+    for (const group of initial) {
+      const baselineGroup = baseline.groups.find((entry) => entry.id === group.id)!;
+      const implementedGroup = implemented.groups.find((entry) => entry.id === group.id)!;
+      if (group.type === "public_service_constituencies" || group.type === "territorial_interests") {
+        expect(implementedGroup.satisfaction).toBeGreaterThan(baselineGroup.satisfaction);
+      } else {
+        expect(implementedGroup.satisfaction).toBe(baselineGroup.satisfaction);
+      }
+    }
+  });
+
   it("keeps group indicators bounded under severe fiscal stress", () => {
     const result = updatePoliticalGroups(initializePoliticalGroups(inhabited), economies.map((economy) => ({
       ...economy,
