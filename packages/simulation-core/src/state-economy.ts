@@ -124,7 +124,7 @@ export function closeMonthlyBudgets(
       : 0;
     const geographicReadiness = spatial
       ? 0.35 + 0.65 * (meanCorridorAccessibility * 0.65 + corridorCoverage * 0.35)
-      : 0.5;
+      : 0.35;
     const regulatoryExecution = Math.max(0, Math.min(100, implementation?.economicRegulation ?? 0)) / 100;
     // Infrastructure returns depend on usable links between settlements;
     // investment in isolated or rugged terrain has lower productivity effects.
