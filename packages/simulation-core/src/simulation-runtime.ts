@@ -10,6 +10,7 @@ import { buildSpatialWorld } from "./spatial-world.js";
 import type { SpatialWorld } from "./spatial-world.js";
 import { applyAnnualPopulationGrowth, calculateEnergyAccount, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
+import { settleInternationalEnergyTrade } from "./energy-trade.js";
 import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
 import type { PlayerCharacter, PlayerPolicyAction } from "./player-agency.js";
 import { initializePoliticalClimates, updatePoliticalClimates } from "./political-climate.js";
@@ -256,7 +257,10 @@ export function advanceSimulation(
       const mineralStockRatios = getStateMineralStockRatios(environment, inhabited, state.spatial);
       const waterAvailabilityRatios = getStateWaterAvailabilityRatios(environment, inhabited, state.spatial);
       const fossilFuelStockRatios = getStateFossilFuelStockRatios(environment, inhabited, state.spatial);
-      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios, mineralStockRatios, waterAvailabilityRatios, fossilFuelStockRatios);
+      // Cross-border exchanges are settled from each state's current surplus,
+      // remaining demand and shared land borders before monthly productivity.
+      const energyTrade = settleInternationalEnergyTrade(inhabited, state.spatial, economies);
+      const budget = closeMonthlyBudgets(inhabited, energyTrade.economies, state.spatial, forestStockRatios, soilFertilityRatios, mineralStockRatios, waterAvailabilityRatios, fossilFuelStockRatios);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
