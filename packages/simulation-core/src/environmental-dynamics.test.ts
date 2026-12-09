@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { populateWorld } from "./inhabited-world.js";
-import { buildSpatialWorld } from "./spatial-world.js";
 import { createNewSimulation } from "./simulation-runtime.js";
 import {
   initializeEnvironmentalConditions,
