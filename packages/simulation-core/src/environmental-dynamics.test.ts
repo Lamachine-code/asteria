@@ -20,8 +20,10 @@ describe("environmental dynamics", () => {
   it("depletes developed forests and allows depleted forests to regenerate", () => {
     const game = createNewSimulation("environment-change-test");
     const initial = initializeEnvironmentalConditions(game.world, game.spatial);
-    const target = initial.find((entry) => entry.forestCover > 40)!;
-    const state = game.inhabited.states.find((entry) => entry.sovereignCellIds.includes(target.cellId))!;
+    const state = game.inhabited.states.find((candidate) => candidate.sovereignCellIds.some((cellId) =>
+      initial.some((entry) => entry.cellId === cellId && entry.forestCover > 40)
+    ))!;
+    const target = initial.find((entry) => state.sovereignCellIds.includes(entry.cellId) && entry.forestCover > 40)!;
     const economies = game.economies.map((economy) => economy.stateId === state.id
       ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "forestry"
         ? { ...sector, development: 100 }
