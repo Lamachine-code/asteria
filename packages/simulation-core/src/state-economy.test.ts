@@ -228,7 +228,9 @@ describe("state economy and population", () => {
     ));
     const legacy = base.map((economy) => ({
       ...economy,
-      sectors: economy.sectors?.map(({ development: _development, ...sector }) => sector)
+      // This fixture starts from initialized economies, which always have sectors.
+      // Keep the property present to satisfy exactOptionalPropertyTypes.
+      sectors: economy.sectors!.map(({ development: _development, ...sector }) => sector)
     }));
     const updated = closeMonthlyBudgets(inhabited, legacy).economies;
     for (let index = 0; index < legacy.length; index += 1) {
