@@ -13,6 +13,8 @@ export interface CellEnvironmentalCondition {
   readonly waterAvailability: number;
   /** Remaining mineral deposits relative to the initial geological stock, 0..100. */
   readonly mineralStock: number;
+  /** Remaining fossil-fuel deposits relative to initial geological potential, 0..100. */
+  readonly fossilFuelStock: number;
 }
 
 export function initializeEnvironmentalConditions(
@@ -28,12 +30,16 @@ export function initializeEnvironmentalConditions(
   const freshwaterByCell = new Map(
     spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.freshwater])
   );
+  const fossilFuelByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.fossilFuels ?? 0])
+  );
   return world.cells.map((cell) => ({
     cellId: cell.id,
     forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
     soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100,
     waterAvailability: (freshwaterByCell.get(cell.id) ?? 0) * 100,
-    mineralStock: (mineralsByCell.get(cell.id) ?? 0) * 100
+    mineralStock: (mineralsByCell.get(cell.id) ?? 0) * 100,
+    fossilFuelStock: (fossilFuelByCell.get(cell.id) ?? 0) * 100
   }));
 }
 
@@ -328,6 +334,75 @@ export function getStateMineralStockRatios(
   const stockByCell = new Map(conditions.map((entry) => [entry.cellId, entry.mineralStock]));
   const potentialByCell = new Map(
     spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.minerals * 100])
+  );
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  const ratios = inhabited.states.map((state) => {
+    let remainingArea = 0;
+    let initialArea = 0;
+    for (const cellId of state.sovereignCellIds) {
+      const potential = potentialByCell.get(cellId) ?? 0;
+      const area = areaByCell.get(cellId) ?? 0;
+      if (potential <= 0 || area <= 0) continue;
+      remainingArea += Math.max(0, Math.min(potential, stockByCell.get(cellId) ?? 0)) * area;
+      initialArea += potential * area;
+    }
+    return [state.id, initialArea > 0 ? remainingArea / initialArea : 1] as const;
+  });
+  return new Map(ratios);
+}
+
+
+/**
+ * Fossil fuels are finite geological stocks. The extraction rate follows the
+ * dedicated fossil-energy sector; this index is not a physical reserve estimate.
+ */
+export function updateFossilFuelStocks(
+  conditions: readonly CellEnvironmentalCondition[],
+  world: GeneratedWorld,
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[],
+  spatial: SpatialWorld
+): readonly CellEnvironmentalCondition[] {
+  const ownerByCell = new Map<number, string>();
+  for (const state of inhabited.states) {
+    for (const cellId of state.sovereignCellIds) ownerByCell.set(cellId, state.id);
+  }
+  const extractionByState = new Map<string, number>();
+  for (const economy of economies) {
+    const sector = economy.sectors?.find((entry) => entry.sector === "fossilEnergy");
+    extractionByState.set(economy.stateId,
+      Math.max(0, Math.min(100, sector?.development ?? 0)) / 100);
+  }
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, (entry.values.fossilFuels ?? 0) * 100])
+  );
+  const landCells = new Set(world.cells.filter((cell) => cell.biome !== "ocean").map((cell) => cell.id));
+  return conditions.map((condition) => {
+    const potential = potentialByCell.get(condition.cellId) ?? 0;
+    if (!landCells.has(condition.cellId) || potential <= 0) {
+      return { ...condition, fossilFuelStock: 0 };
+    }
+    const owner = ownerByCell.get(condition.cellId);
+    const development = owner ? extractionByState.get(owner) ?? 0 : 0;
+    const extraction = condition.fossilFuelStock * development * 0.0008;
+    return {
+      ...condition,
+      fossilFuelStock: Math.max(0, Math.min(potential,
+        Math.round((condition.fossilFuelStock - extraction) * 100) / 100
+      ))
+    };
+  });
+}
+
+/** Area-weighted fossil-fuel stock remaining relative to each state's initial potential. */
+export function getStateFossilFuelStockRatios(
+  conditions: readonly CellEnvironmentalCondition[],
+  inhabited: InhabitedWorld,
+  spatial: SpatialWorld
+): ReadonlyMap<string, number> {
+  const stockByCell = new Map(conditions.map((entry) => [entry.cellId, entry.fossilFuelStock]));
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, (entry.values.fossilFuels ?? 0) * 100])
   );
   const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
   const ratios = inhabited.states.map((state) => {
