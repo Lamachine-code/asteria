@@ -33,6 +33,8 @@ describe("state economy and population", () => {
         expect(sector.capacity).toBeGreaterThanOrEqual(0);
         expect(sector.capacity).toBeLessThanOrEqual(100);
         expect(sector.annualOutput).toBeGreaterThanOrEqual(0);
+        expect(sector.estimatedWorkers).toBeGreaterThanOrEqual(0);
+        expect(Number.isInteger(sector.estimatedWorkers)).toBe(true);
       }
     }
     expect(economies.some((economy) => new Set(economy.sectors!.map((sector) => sector.capacity)).size > 1)).toBe(true);
@@ -93,6 +95,38 @@ describe("state economy and population", () => {
       expect(connected.gdpPerCapita).toBeLessThan(invested[index]!.gdpPerCapita * 1.001);
     }
     expect(withGeography.economies).toHaveLength(inhabited.states.length);
+  });
+
+  it("estimates direct sector employment consistently with productive output", () => {
+    const economies = initializeStateEconomies(inhabited, buildSpatialWorld(
+      generateWorld({ seed: "economy-test" }), inhabited
+    ));
+    for (const economy of economies) {
+      for (const sector of economy.sectors ?? []) {
+        expect(sector.estimatedWorkers).toBe(Math.round(
+          sector.annualOutput / ({
+            agriculture: 24_000,
+            forestry: 31_000,
+            mining: 58_000,
+            energy: 72_000
+          }[sector.sector])
+        ));
+      }
+    }
+    const updated = closeMonthlyBudgets(inhabited, economies).economies;
+    for (let index = 0; index < economies.length; index += 1) {
+      for (const sector of economies[index]!.sectors ?? []) {
+        const next = updated[index]!.sectors?.find((entry) => entry.sector === sector.sector);
+        expect(next?.estimatedWorkers).toBe(Math.round(
+          (next?.annualOutput ?? 0) / ({
+            agriculture: 24_000,
+            forestry: 31_000,
+            mining: 58_000,
+            energy: 72_000
+          }[sector.sector])
+        ));
+      }
+    }
   });
 
   it("makes sector output respond to infrastructure and regulatory execution", () => {
