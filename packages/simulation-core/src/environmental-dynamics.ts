@@ -7,6 +7,8 @@ export interface CellEnvironmentalCondition {
   readonly cellId: number;
   /** Current forest cover relative to the cell's natural timber potential, 0..100. */
   readonly forestCover: number;
+  /** Current soil fertility relative to a healthy baseline, 0..100. */
+  readonly soilFertility: number;
 }
 
 export function initializeEnvironmentalConditions(
@@ -18,7 +20,8 @@ export function initializeEnvironmentalConditions(
   );
   return world.cells.map((cell) => ({
     cellId: cell.id,
-    forestCover: (timberByCell.get(cell.id) ?? 0) * 100
+    forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
+    soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100
   }));
 }
 
@@ -96,6 +99,74 @@ export function getStateForestStockRatios(
       potentialArea += potential * area;
     }
     return [state.id, potentialArea > 0 ? stockArea / potentialArea : 1] as const;
+  });
+  return new Map(ratios);
+}
+
+/**
+ * Soil fertility is a renewable condition, not a geographic potential.
+ * Intensive agriculture gradually depletes it; climate and lower pressure
+ * allow damaged soils to recover over time.
+ */
+export function updateSoilFertility(
+  conditions: readonly CellEnvironmentalCondition[],
+  world: GeneratedWorld,
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[],
+  spatial: SpatialWorld
+): readonly CellEnvironmentalCondition[] {
+  const ownerByCell = new Map<number, string>();
+  for (const state of inhabited.states) {
+    for (const cellId of state.sovereignCellIds) ownerByCell.set(cellId, state.id);
+  }
+  const agricultureByState = new Map<string, number>();
+  for (const economy of economies) {
+    const agriculture = economy.sectors?.find((sector) => sector.sector === "agriculture");
+    agricultureByState.set(economy.stateId, Math.max(0, Math.min(100, agriculture?.development ?? 0)) / 100);
+  }
+  const cellsById = new Map(world.cells.map((cell) => [cell.id, cell]));
+  const landCellIds = new Set(spatial.resourcePotentials.map((entry) => entry.cellId));
+  return conditions.map((condition) => {
+    const cell = cellsById.get(condition.cellId);
+    if (!cell || !landCellIds.has(condition.cellId) || cell.biome === "ice") {
+      return { ...condition, soilFertility: 0 };
+    }
+    const owner = ownerByCell.get(condition.cellId);
+    const development = owner ? agricultureByState.get(owner) ?? 0 : 0;
+    const climateFactor = Math.max(0.2, Math.min(1.2,
+      0.35 + cell.moisture * 0.65 + (1 - Math.abs(cell.temperature - 0.55)) * 0.2
+    ));
+    const degradation = development * 0.055;
+    const recovery = (100 - condition.soilFertility) * 0.003 * climateFactor;
+    const soilFertility = Math.max(0, Math.min(100,
+      condition.soilFertility - degradation + recovery
+    ));
+    return {
+      ...condition,
+      soilFertility: Math.round(soilFertility * 100) / 100
+    };
+  });
+}
+
+/** Area-weighted share of baseline soil fertility remaining in each state. */
+export function getStateSoilFertilityRatios(
+  conditions: readonly CellEnvironmentalCondition[],
+  inhabited: InhabitedWorld,
+  spatial: SpatialWorld
+): ReadonlyMap<string, number> {
+  const fertilityByCell = new Map(conditions.map((entry) => [entry.cellId, entry.soilFertility]));
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  const ratios: Array<readonly [string, number]> = inhabited.states.map((state) => {
+    let fertilityArea = 0;
+    let landArea = 0;
+    for (const cellId of state.sovereignCellIds) {
+      if (!spatial.resourcePotentials.some((entry) => entry.cellId === cellId)) continue;
+      const area = areaByCell.get(cellId) ?? 0;
+      if (area <= 0) continue;
+      fertilityArea += Math.max(0, Math.min(100, fertilityByCell.get(cellId) ?? 0)) / 100 * area;
+      landArea += area;
+    }
+    return [state.id, landArea > 0 ? fertilityArea / landArea : 1] as const;
   });
   return new Map(ratios);
 }
