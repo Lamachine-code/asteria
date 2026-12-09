@@ -362,18 +362,40 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (state.date !== dateAtDay(state.day as number)) {
     throw new Error("Save date does not match its simulation day");
   }
-  const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld);
-  const migratedParties = Array.isArray(state.politicalParties) ? normalizePoliticalParties(state.politicalParties as unknown as PoliticalParty[]) : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, migratedGovernance);
+  const inhabited = state.inhabited as unknown as InhabitedWorld;
+  const spatial = isRecord(state.spatial)
+    ? state.spatial as unknown as SpatialWorld
+    : buildSpatialWorld(state.world as unknown as GeneratedWorld, inhabited);
+  const defaultEconomies = initializeStateEconomies(inhabited, spatial);
+  const migratedEconomies = Array.isArray(state.economies)
+    ? state.economies.map((entry) => {
+      if (!isRecord(entry)) return entry;
+      const baseline = defaultEconomies.find((economy) => economy.stateId === entry.stateId);
+      if (!Array.isArray(entry.sectors)) {
+        return { ...entry, sectors: baseline?.sectors ?? [] };
+      }
+      const annualGDP = typeof entry.annualGDP === "number" ? entry.annualGDP : 0;
+      const sectors = entry.sectors.map((sector) => {
+        if (!isRecord(sector) || typeof sector.development === "number") return sector;
+        const capacity = typeof sector.capacity === "number" ? sector.capacity : 0;
+        const annualOutput = typeof sector.annualOutput === "number" ? sector.annualOutput : 0;
+        const naturalOutput = annualGDP * 0.12 * capacity / 100;
+        const development = naturalOutput > 0
+          ? Math.max(0, Math.min(100, annualOutput / naturalOutput * 100))
+          : 0;
+        return { ...sector, development };
+      });
+      return { ...entry, sectors };
+    })
+    : defaultEconomies;
+  const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(inhabited);
+  const migratedParties = Array.isArray(state.politicalParties) ? normalizePoliticalParties(state.politicalParties as unknown as PoliticalParty[]) : initializePoliticalParties(inhabited, migratedGovernance);
   const migrated = {
     ...state,
-    spatial: isRecord(state.spatial)
-      ? state.spatial as unknown as SpatialWorld
-      : buildSpatialWorld(state.world as unknown as GeneratedWorld, state.inhabited as unknown as InhabitedWorld),
+    spatial,
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
-    economies: Array.isArray(state.economies)
-      ? state.economies
-      : initializeStateEconomies(state.inhabited as unknown as InhabitedWorld),
+    economies: migratedEconomies,
     player: isRecord(state.player)
       ? state.player
       : initializePlayer(state.inhabited as unknown as InhabitedWorld),
