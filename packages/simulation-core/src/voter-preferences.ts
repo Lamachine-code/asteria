@@ -32,6 +32,7 @@ export interface StateElectorate {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round1 = (value: number) => Math.round(value * 10) / 10;
+const round2 = (value: number) => Math.round(value * 100) / 100;
 const AXES: readonly (keyof VoterPreferences)[] = [
   "economicIntervention", "redistribution", "socialTraditionalism",
   "nationalSovereignty", "civilLiberties", "environmentalPriority"
@@ -98,8 +99,8 @@ export function updateElectorates(
       next.economicIntervention = round1(clamp(next.economicIntervention + shift * 0.7, 0, 100));
       // Public estimates follow social change with a delay; they never reveal the hidden distribution.
       const estimated = { ...bloc.estimatedPreferences };
-      estimated.redistribution = round1(clamp(estimated.redistribution + shift * 0.45, 0, 100));
-      estimated.economicIntervention = round1(clamp(estimated.economicIntervention + shift * 0.3, 0, 100));
+      estimated.redistribution = round2(clamp(estimated.redistribution + shift * 0.45, 0, 100));
+      estimated.economicIntervention = round2(clamp(estimated.economicIntervention + shift * 0.3, 0, 100));
       return { ...bloc, underlyingPreferences: next, estimatedPreferences: estimated };
     });
     return { ...electorate, blocs, lastPreferenceShift: shift };
