@@ -19,11 +19,12 @@ import type { StateElectionSystem } from "./elections.js";
 import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
 import { applyGovernmentPrograms } from "./government-programs.js";
 import { initializeElectorates, updateElectorates } from "./voter-preferences.js";
+import { updatePartyStrategies } from "./party-strategy.js";
 import type { StateElectorate } from "./voter-preferences.js";
 import type { StateGovernance } from "./state-governance.js";
 
-export const SAVE_SCHEMA_VERSION = 10;
-export const SIMULATION_ENGINE_VERSION = "1.0.0";
+export const SAVE_SCHEMA_VERSION = 11;
+export const SIMULATION_ENGINE_VERSION = "1.1.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -237,7 +238,13 @@ export function advanceSimulation(
       electorates = updateElectorates(electorates, economies);
       const previousParties = politicalParties;
       const partyUpdate = updatePoliticalParties(politicalParties, politicalClimates, groupUpdate.stateSignals);
-      politicalParties = partyUpdate.parties;
+      const strategyUpdate = updatePartyStrategies(partyUpdate.parties, electorates, day);
+      politicalParties = strategyUpdate.parties;
+      for (const revision of strategyUpdate.revisions) {
+        const party = politicalParties.find((entry) => entry.id === revision.partyId);
+        journal = appendJournal(journal, createEntry(day, "politics", "Révision du programme politique",
+          `${party?.name ?? revision.partyId} révise son programme (version ${revision.revision}) : ${revision.reason}. Les engagements évoluent progressivement ; l’identité idéologique du parti demeure inchangée.`));
+      }
       elections = refreshElectionSystems(elections, politicalParties);
       for (const party of politicalParties) {
         const previous = previousParties.find((entry) => entry.id === party.id);
@@ -322,13 +329,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== 9 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== 9 && parsed.schemaVersion !== 10 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== 9 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== "0.9.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== 9 && state.schemaVersion !== 10 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== "0.9.0" && state.engineVersion !== "1.0.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
