@@ -63,7 +63,8 @@ export interface SimulationState {
   readonly economies: readonly StateEconomy[];
   readonly player: PlayerCharacter;
   readonly politicalClimates: readonly StatePoliticalClimate[];
-  readonly politicalGroups: readonly PoliticalInterestGroup[];\n  readonly electorates: readonly StateElectorate[];
+  readonly politicalGroups: readonly PoliticalInterestGroup[];
+  readonly electorates: readonly StateElectorate[];
   readonly politicalParties: readonly PoliticalParty[];
   readonly elections: readonly StateElectionSystem[];
   readonly governance: readonly StateGovernance[];
@@ -122,7 +123,8 @@ export function createNewSimulation(seed: string): SimulationState {
     economies: initializeStateEconomies(inhabited),
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
-    politicalGroups: initializePoliticalGroups(inhabited),\n    electorates: initializeElectorates(inhabited),
+    politicalGroups: initializePoliticalGroups(inhabited),
+    electorates: initializeElectorates(inhabited),
     governance,
     politicalParties,
     elections: initializeElectionSystems(governance, politicalParties),
@@ -201,7 +203,8 @@ export function advanceSimulation(
   let economies = state.economies;
   let player = state.player;
   let politicalClimates = state.politicalClimates;
-  let politicalGroups = state.politicalGroups;\n  let electorates = state.electorates;
+  let politicalGroups = state.politicalGroups;
+  let electorates = state.electorates;
   let politicalParties = state.politicalParties;
   let elections = state.elections;
   let governance = state.governance;
@@ -231,6 +234,7 @@ export function advanceSimulation(
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
       politicalGroups = groupUpdate.groups;
+      electorates = updateElectorates(electorates, economies);
       const previousParties = politicalParties;
       const partyUpdate = updatePoliticalParties(politicalParties, politicalClimates, groupUpdate.stateSignals);
       politicalParties = partyUpdate.parties;
