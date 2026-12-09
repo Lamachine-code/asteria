@@ -13,7 +13,7 @@ export type EconomicSectorId = "agriculture" | "forestry" | "mining" | "energy";
 
 export interface StateSectorAccount {
   readonly sector: EconomicSectorId;
-  /** Relative productive capacity inferred from local resource potential, 0..100. */
+  /** Relative natural resource potential of the state's territory, area-weighted and normalized to 0..100. */
   readonly capacity: number;
   /** Annual output proxy in credits; not a market price or physical quantity. */
   readonly annualOutput: number;
@@ -52,16 +52,24 @@ const roundMoney = (value: number) => Math.max(0, Math.round(value));
 export function initializeStateEconomies(world: InhabitedWorld, spatial?: SpatialWorld): readonly StateEconomy[] {
   const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
   const potentialByCell = new Map(spatial?.resourcePotentials.map((entry) => [entry.cellId, entry.values]) ?? []);
+  const areaByCell = new Map(spatial?.cells.map((entry) => [entry.cellId, entry.areaKm2]) ?? []);
   return world.states.map((state) => {
     const gdpPerCapita = Math.round(random.range(2_800, 15_500));
     const taxRate = random.range(0.13, 0.25);
     const publicSpendingRate = random.range(0.15, 0.27);
     const annualGDP = state.population * gdpPerCapita;
     const monthlyExpenditure = annualGDP * publicSpendingRate / 12;
-    const ownedCells = state.sovereignCellIds.map((cellId) => potentialByCell.get(cellId)).filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
-    const average = (key: "food" | "timber" | "minerals" | "energy") => ownedCells.length > 0
-      ? ownedCells.reduce((sum, entry) => sum + entry[key], 0) / ownedCells.length
-      : 0;
+    const ownedCells = state.sovereignCellIds
+      .map((cellId) => ({ values: potentialByCell.get(cellId), area: areaByCell.get(cellId) ?? 1 }))
+      .filter((entry): entry is { values: NonNullable<typeof entry.values>; area: number } => entry.values !== undefined && entry.area > 0);
+    // Grid cells shrink toward the poles. Weighting by their real spherical area
+    // prevents a small high-latitude cell from counting as much land as a large one.
+    const average = (key: "food" | "timber" | "minerals" | "energy") => {
+      const totalArea = ownedCells.reduce((sum, entry) => sum + entry.area, 0);
+      return totalArea > 0
+        ? ownedCells.reduce((sum, entry) => sum + entry.values[key] * entry.area, 0) / totalArea
+        : 0;
+    };
     const sectorPotentials: { sector: EconomicSectorId; capacity: number }[] = [
       { sector: "agriculture", capacity: Math.round(average("food") * 100) },
       { sector: "forestry", capacity: Math.round(average("timber") * 100) },
