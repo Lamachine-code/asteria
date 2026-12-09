@@ -1,5 +1,7 @@
 import type { PoliticalParty } from "./political-parties.js";
 import type { RegimeType } from "./state-governance.js";
+import { calculateElectoralSupport } from "./voter-preferences.js";
+import type { StateElectorate } from "./voter-preferences.js";
 
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const ELECTORAL_REGIMES: readonly RegimeType[] = [
@@ -114,7 +116,7 @@ export function resolveDueElections(
   day: number
 ): ElectionResolution {
   const updatedSystems: StateElectionSystem[] = [];
-  const updatedParties = [...parties];
+  const updatedParties = [...electionSupport];
   const results: ElectionResult[] = [];
 
   for (const system of systems) {
