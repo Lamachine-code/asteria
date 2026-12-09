@@ -50,15 +50,20 @@ describe("political interest groups", () => {
         infrastructure: 100
       }
     })));
+    let improvedConstituencies = 0;
     for (const group of initial) {
       const baselineGroup = baseline.groups.find((entry) => entry.id === group.id)!;
       const implementedGroup = implemented.groups.find((entry) => entry.id === group.id)!;
       if (group.type === "public_service_constituencies" || group.type === "territorial_interests") {
-        expect(implementedGroup.satisfaction).toBeGreaterThan(baselineGroup.satisfaction);
+        // The monthly satisfaction change is capped, so a group already at
+        // the positive cap may tie even though its policy target improved.
+        expect(implementedGroup.satisfaction).toBeGreaterThanOrEqual(baselineGroup.satisfaction);
+        if (implementedGroup.satisfaction > baselineGroup.satisfaction) improvedConstituencies += 1;
       } else {
         expect(implementedGroup.satisfaction).toBe(baselineGroup.satisfaction);
       }
     }
+    expect(improvedConstituencies).toBeGreaterThan(0);
   });
 
   it("keeps group indicators bounded under severe fiscal stress", () => {
