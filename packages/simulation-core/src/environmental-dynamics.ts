@@ -25,11 +25,14 @@ export function initializeEnvironmentalConditions(
   const mineralsByCell = new Map(
     spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.minerals])
   );
+  const freshwaterByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.freshwater])
+  );
   return world.cells.map((cell) => ({
     cellId: cell.id,
     forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
     soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100,
-    waterAvailability: (spatial.resourcePotentials.find((entry) => entry.cellId === cell.id)?.values.freshwater ?? 0) * 100,
+    waterAvailability: (freshwaterByCell.get(cell.id) ?? 0) * 100,
     mineralStock: (mineralsByCell.get(cell.id) ?? 0) * 100
   }));
 }
@@ -202,9 +205,10 @@ export function updateWaterAvailability(
     for (const cellId of state.sovereignCellIds) ownerByCell.set(cellId, state.id);
   }
   const populationDensityByState = new Map<string, number>();
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
   for (const state of inhabited.states) {
     const area = state.sovereignCellIds.reduce((sum, cellId) =>
-      sum + (spatial.cells.find((entry) => entry.cellId === cellId)?.areaKm2 ?? 0), 0);
+      sum + (areaByCell.get(cellId) ?? 0), 0);
     populationDensityByState.set(state.id, area > 0 ? state.population / area : 0);
   }
   const agricultureByState = new Map<string, number>();
