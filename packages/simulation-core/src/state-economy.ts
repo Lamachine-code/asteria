@@ -275,7 +275,11 @@ export function closeMonthlyBudgets(
       const sensitivity = sectorSensitivity[sector.sector];
       // Legacy saves did not store development. Infer it from their previous
       // output so the first update does not cause a discontinuous production drop.
-      const naturalOutput = economy.annualGDP * 0.12 * sector.capacity / 100;
+      // Infer against the GDP being used for this update. Productivity may
+      // already have shifted (for example, from an energy shortage); using the
+      // previous GDP would distort the inferred development and change legacy
+      // output on its first migration tick.
+      const naturalOutput = annualGDP * 0.12 * sector.capacity / 100;
       const inferredDevelopment = naturalOutput > 0
         ? Math.max(0, Math.min(100, sector.annualOutput / naturalOutput * 100))
         : 0;
