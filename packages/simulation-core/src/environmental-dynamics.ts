@@ -73,3 +73,28 @@ export function updateEnvironmentalConditions(
     };
   });
 }
+
+/** Area-weighted share of natural timber potential that remains in each state. */
+export function getStateForestStockRatios(
+  conditions: readonly CellEnvironmentalCondition[],
+  inhabited: InhabitedWorld,
+  spatial: SpatialWorld
+): ReadonlyMap<string, number> {
+  const stockByCell = new Map(conditions.map((entry) => [entry.cellId, entry.forestCover]));
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.timber * 100])
+  );
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  return new Map(inhabited.states.map((state) => {
+    let stockArea = 0;
+    let potentialArea = 0;
+    for (const cellId of state.sovereignCellIds) {
+      const potential = potentialByCell.get(cellId) ?? 0;
+      const area = areaByCell.get(cellId) ?? 1;
+      if (potential <= 0 || area <= 0) continue;
+      stockArea += Math.min(potential, stockByCell.get(cellId) ?? 0) * area;
+      potentialArea += potential * area;
+    }
+    return [state.id, potentialArea > 0 ? stockArea / potentialArea : 1];
+  }));
+}
