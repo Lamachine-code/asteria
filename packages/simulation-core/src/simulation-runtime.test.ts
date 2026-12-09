@@ -381,7 +381,7 @@ describe("simulation runtime", () => {
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(12);
-    expect(restored.engineVersion).toBe("1.3.0");
+    expect(restored.engineVersion).toBe("1.4.0");
     expect(restored.politicalParties.every((party) =>
       party.lastStrategyReviewDay === 0 && party.lastProgramRevisionDay === null && party.lastProgramRevisionReason === null
     )).toBe(true);
