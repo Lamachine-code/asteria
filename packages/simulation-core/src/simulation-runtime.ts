@@ -12,15 +12,15 @@ import { initializePoliticalClimates, updatePoliticalClimates } from "./politica
 import type { StatePoliticalClimate } from "./political-climate.js";
 import { initializePoliticalGroups, updatePoliticalGroups } from "./political-groups.js";
 import type { PoliticalInterestGroup } from "./political-groups.js";
-import { initializePoliticalParties, updatePoliticalParties } from "./political-parties.js";
+import { initializePoliticalParties, normalizePoliticalParties, updatePoliticalParties } from "./political-parties.js";
 import type { PoliticalParty } from "./political-parties.js";
 import { initializeElectionSystems, refreshElectionSystems, resolveDueElections } from "./elections.js";
 import type { StateElectionSystem } from "./elections.js";
 import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
 import type { StateGovernance } from "./state-governance.js";
 
-export const SAVE_SCHEMA_VERSION = 8;
-export const SIMULATION_ENGINE_VERSION = "0.8.0";
+export const SAVE_SCHEMA_VERSION = 9;
+export const SIMULATION_ENGINE_VERSION = "0.9.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -311,8 +311,8 @@ export function parseSaveGame(serialized: string): SimulationState {
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -329,7 +329,7 @@ export function parseSaveGame(serialized: string): SimulationState {
     throw new Error("Save date does not match its simulation day");
   }
   const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(state.inhabited as unknown as InhabitedWorld);
-  const migratedParties = Array.isArray(state.politicalParties) ? state.politicalParties as unknown as PoliticalParty[] : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, migratedGovernance);
+  const migratedParties = Array.isArray(state.politicalParties) ? normalizePoliticalParties(state.politicalParties as unknown as PoliticalParty[]) : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, migratedGovernance);
   const migrated = {
     ...state,
     schemaVersion: SAVE_SCHEMA_VERSION,
