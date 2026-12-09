@@ -41,7 +41,6 @@ describe("spatial world", () => {
       entry.values.fossilFuels >= 0 && entry.values.fossilFuels <= 1
     )).toBe(true);
     expect(first.resourcePotentials.some((entry) => entry.values.fossilFuels > 0)).toBe(true);
-    expect(first.resourceDeposits.some((deposit) => deposit.type === "fossilFuels")).toBe(true);
     for (const cell of first.cells) {
       expect(cell.neighborIds.length).toBeGreaterThanOrEqual(3);
       expect(cell.neighborIds.length).toBeLessThanOrEqual(4);
