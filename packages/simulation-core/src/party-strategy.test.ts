@@ -71,7 +71,7 @@ describe("adaptive party strategy", () => {
     const publicOnly = {
       ...electorate,
       blocs: electorate.blocs.map(({ underlyingPreferences: _hidden, ...bloc }) => bloc)
-    } as typeof electorate;
+    };
     expect(() => updatePartyStrategies([party], [publicOnly], 180)).not.toThrow();
   });
 });
