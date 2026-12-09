@@ -31,7 +31,7 @@ export function settleInternationalEnergyTrade(
   }
 
   const borderCounts = new Map<string, number>();
-  const pairKey = (a: string, b: string) => a < b ? `${a}| ${b}`.replace("| ", "|") : `${b}|${a}`;
+  const pairKey = (a: string, b: string) => a < b ? `${a}|${b}` : `${b}|${a}`;
   for (const cell of spatial.cells) {
     const owner = stateByCell.get(cell.cellId);
     if (!owner) continue;
