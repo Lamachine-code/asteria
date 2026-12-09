@@ -5,10 +5,12 @@ import {
   getStateForestStockRatios,
   getStateMineralStockRatios,
   getStateSoilFertilityRatios,
+  getStateWaterAvailabilityRatios,
   initializeEnvironmentalConditions,
   updateEnvironmentalConditions,
   updateMineralStocks,
-  updateSoilFertility
+  updateSoilFertility,
+  updateWaterAvailability
 } from "./environmental-dynamics.js";
 
 describe("environmental dynamics", () => {
@@ -150,6 +152,37 @@ describe("environmental dynamics", () => {
       ) })), game.spatial);
     expect(depletedAgain.find((entry) => entry.cellId === target.cellId)!.mineralStock)
       .toBe(depleted.find((entry) => entry.cellId === target.cellId)!.mineralStock);
+  });
+
+
+  it("replenishes freshwater gradually and lets scarcity constrain agriculture", () => {
+    const game = createNewSimulation("water-availability-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const state = game.inhabited.states.find((candidate) =>
+      candidate.sovereignCellIds.some((cellId) =>
+        (game.spatial.resourcePotentials.find((entry) => entry.cellId === cellId)?.values.freshwater ?? 0) > 0.25
+      )
+    )!;
+    const target = initial.find((entry) =>
+      state.sovereignCellIds.includes(entry.cellId) && entry.waterAvailability > 20
+    )!;
+    const dryConditions = initial.map((entry) => entry.cellId === target.cellId
+      ? { ...entry, waterAvailability: entry.waterAvailability * 0.45 }
+      : entry);
+    const recovered = updateWaterAvailability(dryConditions, game.world, game.inhabited, game.economies, game.spatial);
+    expect(recovered.find((entry) => entry.cellId === target.cellId)!.waterAvailability)
+      .toBeGreaterThan(target.waterAvailability * 0.45);
+    expect(recovered.every((entry) => entry.waterAvailability >= 0 && entry.waterAvailability <= 100)).toBe(true);
+
+    const ratios = getStateWaterAvailabilityRatios(dryConditions, game.inhabited, game.spatial);
+    expect(ratios.get(state.id)).toBeLessThan(1);
+    const baseline = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const waterLimited = closeMonthlyBudgets(
+      game.inhabited, game.economies, game.spatial, undefined, undefined, undefined, ratios
+    ).economies.find((economy) => economy.stateId === state.id)!;
+    expect(waterLimited.sectors!.find((sector) => sector.sector === "agriculture")!.annualOutput)
+      .toBeLessThan(baseline.sectors!.find((sector) => sector.sector === "agriculture")!.annualOutput);
   });
 
   it("keeps soil fertility bounded and initializes non-land cells at zero", () => {
