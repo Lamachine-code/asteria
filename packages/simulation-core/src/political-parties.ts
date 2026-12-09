@@ -52,6 +52,12 @@ export interface PoliticalParty {
   readonly strategicFlexibility: number;
   /** Number of substantive program revisions since party creation. */
   readonly programRevision: number;
+  /** Last day on which the party reviewed its strategy. */
+  readonly lastStrategyReviewDay: number;
+  /** Simulation day of the latest substantive programme revision. */
+  readonly lastProgramRevisionDay: number | null;
+  /** Public-facing explanation of the latest programme revision. */
+  readonly lastProgramRevisionReason: string | null;
 }
 
 export interface PoliticalPartyStateSignal {
@@ -111,7 +117,10 @@ export function normalizePoliticalParties(parties: readonly PoliticalParty[]): r
       ideology: party.ideology ?? doctrine.ideology,
       program: party.program ?? doctrine.program,
       strategicFlexibility: party.strategicFlexibility ?? doctrine.flexibility,
-      programRevision: party.programRevision ?? 0
+      programRevision: party.programRevision ?? 0,
+      lastStrategyReviewDay: party.lastStrategyReviewDay ?? 0,
+      lastProgramRevisionDay: party.lastProgramRevisionDay ?? null,
+      lastProgramRevisionReason: party.lastProgramRevisionReason ?? null
     };
   });
 }
@@ -148,7 +157,10 @@ export function initializePoliticalParties(
       ideology: PARTY_DOCTRINES[profile.family].ideology,
       program: PARTY_DOCTRINES[profile.family].program,
       strategicFlexibility: PARTY_DOCTRINES[profile.family].flexibility,
-      programRevision: 0
+      programRevision: 0,
+      lastStrategyReviewDay: 0,
+      lastProgramRevisionDay: null,
+      lastProgramRevisionReason: null
     }));
   });
 }
