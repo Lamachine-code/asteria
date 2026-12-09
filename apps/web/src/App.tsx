@@ -99,18 +99,18 @@ export default function App() {
   const selectedSoilFertility = useMemo(() => {
     if (!selectedState) return null;
     const fertilityByCell = new Map(game.environment.map((entry) => [entry.cellId, entry.soilFertility]));
-    const landCells = new Set(game.spatial.resourcePotentials.map((entry) => entry.cellId));
+    const foodPotentialByCell = new Map(game.spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.food]));
     const areaByCell = new Map(game.spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
     let fertilityArea = 0;
-    let landArea = 0;
+    let suitableArea = 0;
     for (const cellId of selectedState.sovereignCellIds) {
-      if (!landCells.has(cellId)) continue;
-      const area = areaByCell.get(cellId) ?? 0;
-      if (area <= 0) continue;
-      fertilityArea += (fertilityByCell.get(cellId) ?? 0) / 100 * area;
-      landArea += area;
+      const suitability = foodPotentialByCell.get(cellId) ?? 0;
+      const weightedArea = (areaByCell.get(cellId) ?? 0) * suitability;
+      if (weightedArea <= 0) continue;
+      fertilityArea += (fertilityByCell.get(cellId) ?? 0) / 100 * weightedArea;
+      suitableArea += weightedArea;
     }
-    return landArea > 0 ? fertilityArea / landArea : null;
+    return suitableArea > 0 ? fertilityArea / suitableArea : null;
   }, [selectedState, game.environment, game.spatial]);
   const selectedPoliticalClimate = game.politicalClimates.find((entry) => entry.stateId === selectedStateId);
   const selectedPoliticalGroups = game.politicalGroups.filter((entry) => entry.stateId === selectedStateId);
