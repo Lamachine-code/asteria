@@ -31,6 +31,21 @@ describe("voter preferences", () => {
     expect(support.map((party) => party.support)).not.toEqual(parties.map((party) => party.support));
   });
 
+  it("lets public voter estimates follow economic shifts gradually", () => {
+    const state = createNewSimulation("electorate-estimate-drift-test");
+    const pressuredEconomies = state.economies.map((economy) => ({
+      ...economy,
+      lastMonthlyBalance: -economy.lastMonthlyRevenue * 0.5
+    }));
+    const updated = updateElectorates(state.electorates, pressuredEconomies);
+    const before = state.electorates[0]!;
+    const after = updated[0]!;
+    expect(after.blocs[0]!.underlyingPreferences.redistribution).not.toBe(before.blocs[0]!.underlyingPreferences.redistribution);
+    expect(after.blocs[0]!.estimatedPreferences.redistribution).not.toBe(before.blocs[0]!.estimatedPreferences.redistribution);
+    expect(Math.abs(after.blocs[0]!.estimatedPreferences.redistribution - before.blocs[0]!.estimatedPreferences.redistribution))
+      .toBeLessThan(Math.abs(after.blocs[0]!.underlyingPreferences.redistribution - before.blocs[0]!.underlyingPreferences.redistribution));
+  });
+
   it("preserves electorates when no matching economy exists", () => {
     const state = createNewSimulation("electorate-no-economy-test");
     expect(updateElectorates(state.electorates, [])).toEqual(state.electorates);
