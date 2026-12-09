@@ -37,6 +37,24 @@ describe("adaptive party strategy", () => {
     }
   });
 
+  it("does not revise a programme already aligned with its doctrine and electorate", () => {
+    const state = createNewSimulation("party-strategy-no-change-test");
+    const party = state.politicalParties.find((entry) => entry.family === "civic")!;
+    const electorate = state.electorates.find((entry) => entry.stateId === party.stateId)!;
+    const alignedElectorate = {
+      ...electorate,
+      blocs: electorate.blocs.map((bloc) => ({
+        ...bloc,
+        estimatedPreferences: { ...party.ideology }
+      }))
+    };
+    const update = updatePartyStrategies([party], [alignedElectorate], 180);
+    expect(update.revisions).toHaveLength(0);
+    expect(update.parties[0]!.program).toEqual(party.program);
+    expect(update.parties[0]!.programRevision).toBe(0);
+    expect(update.parties[0]!.lastStrategyReviewDay).toBe(180);
+  });
+
   it("does not reassess a party before its strategic review interval", () => {
     const state = createNewSimulation("party-strategy-cooldown-test");
     const party = state.politicalParties[0]!;
