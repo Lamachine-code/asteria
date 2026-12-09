@@ -306,7 +306,7 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
