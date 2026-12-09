@@ -9,6 +9,8 @@ export interface CellEnvironmentalCondition {
   readonly forestCover: number;
   /** Current soil fertility relative to a healthy baseline, 0..100. */
   readonly soilFertility: number;
+  /** Remaining mineral deposits relative to the initial geological stock, 0..100. */
+  readonly mineralStock: number;
 }
 
 export function initializeEnvironmentalConditions(
@@ -21,7 +23,8 @@ export function initializeEnvironmentalConditions(
   return world.cells.map((cell) => ({
     cellId: cell.id,
     forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
-    soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100
+    soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100,
+    mineralStock: (spatial.resourcePotentials.find((entry) => entry.cellId === cell.id)?.values.minerals ?? 0) * 100
   }));
 }
 
@@ -170,6 +173,77 @@ export function getStateSoilFertilityRatios(
       suitableArea += weightedArea;
     }
     return [state.id, suitableArea > 0 ? fertilityArea / suitableArea : 1] as const;
+  });
+  return new Map(ratios);
+}
+
+
+/**
+ * Mineral deposits are finite stocks. This is an abstract relative stock, not
+ * a geological reserve estimate. Extraction pressure follows mining-sector
+ * development; unlike forests and soils, mineral stocks do not regenerate.
+ */
+export function updateMineralStocks(
+  conditions: readonly CellEnvironmentalCondition[],
+  world: GeneratedWorld,
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[],
+  spatial: SpatialWorld
+): readonly CellEnvironmentalCondition[] {
+  const ownerByCell = new Map<number, string>();
+  for (const state of inhabited.states) {
+    for (const cellId of state.sovereignCellIds) ownerByCell.set(cellId, state.id);
+  }
+  const miningByState = new Map<string, number>();
+  for (const economy of economies) {
+    const mining = economy.sectors?.find((sector) => sector.sector === "mining");
+    miningByState.set(economy.stateId, Math.max(0, Math.min(100, mining?.development ?? 0)) / 100);
+  }
+  const mineralPotentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.minerals * 100])
+  );
+  const landCells = new Set(world.cells.filter((cell) => cell.biome !== "ocean").map((cell) => cell.id));
+  return conditions.map((condition) => {
+    const potential = mineralPotentialByCell.get(condition.cellId) ?? 0;
+    if (!landCells.has(condition.cellId) || potential <= 0) {
+      return { ...condition, mineralStock: 0 };
+    }
+    const owner = ownerByCell.get(condition.cellId);
+    const development = owner ? miningByState.get(owner) ?? 0 : 0;
+    // At full development, a deposit loses at most 0.08% of its remaining
+    // stock per month. Extraction is deliberately gradual at this scale.
+    const extraction = condition.mineralStock * development * 0.0008;
+    return {
+      ...condition,
+      mineralStock: Math.max(0, Math.min(potential,
+        Math.round((condition.mineralStock - extraction) * 100) / 100
+      ))
+    };
+  });
+}
+
+/** State mineral stock ratio, weighted by mineral potential and real cell area. */
+export function getStateMineralStockRatios(
+  conditions: readonly CellEnvironmentalCondition[],
+  inhabited: InhabitedWorld,
+  spatial: SpatialWorld
+): ReadonlyMap<string, number> {
+  const stockByCell = new Map(conditions.map((entry) => [entry.cellId, entry.mineralStock]));
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.minerals * 100])
+  );
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  const ratios = inhabited.states.map((state) => {
+    let remainingArea = 0;
+    let initialArea = 0;
+    for (const cellId of state.sovereignCellIds) {
+      const potential = potentialByCell.get(cellId) ?? 0;
+      const area = areaByCell.get(cellId) ?? 0;
+      if (potential <= 0 || area <= 0) continue;
+      remainingArea += Math.max(0, Math.min(potential, stockByCell.get(cellId) ?? 0)) * area;
+      initialArea += potential * area;
+    }
+    return [state.id, initialArea > 0 ? remainingArea / initialArea : 1] as const;
   });
   return new Map(ratios);
 }
