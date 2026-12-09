@@ -141,7 +141,7 @@ export function calculateElectoralSupport(
         const credibility = 0.82 + party.organization / 250 + party.mobilization / 500;
         const restrictedPenalty = party.status === "restricted" ? 0.28 : 1;
         votes += bloc.populationShare * (0.62 * ideologicalFit + 0.38 * programFit)
-          * (bloc.turnoutPropensity / 65) * credibility * restrictedPenalty;
+          * (bloc.turnoutPropensity / 65) * (electorate.politicalEngagement / 55) * credibility * restrictedPenalty;
       }
       return Math.max(0.01, votes);
     });
