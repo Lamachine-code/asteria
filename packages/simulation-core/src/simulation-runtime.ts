@@ -407,7 +407,16 @@ export function parseSaveGame(serialized: string): SimulationState {
       // the regenerated territorial baseline without altering their old sectors.
       if (!sectors.some((sector) => isRecord(sector) && sector.sector === "fossilEnergy")) {
         const fossilBaseline = baseline?.sectors?.find((sector) => sector.sector === "fossilEnergy");
-        if (fossilBaseline) sectors.push(fossilBaseline);
+        if (fossilBaseline) {
+          const development = fossilBaseline.development ?? 0;
+          const annualOutput = Math.round(annualGDP * 0.12
+            * fossilBaseline.capacity / 100 * development / 100);
+          sectors.push({
+            ...fossilBaseline,
+            annualOutput,
+            estimatedWorkers: Math.round(annualOutput / 76_000)
+          });
+        }
       }
       return { ...entry, sectors };
     })
