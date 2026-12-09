@@ -3,7 +3,7 @@ import { generateStateGovernance } from "./state-governance.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
-import { getStateForestStockRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions } from "./environmental-dynamics.js";
+import { getStateForestStockRatios, getStateSoilFertilityRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions, updateSoilFertility } from "./environmental-dynamics.js";
 import type { CellEnvironmentalCondition } from "./environmental-dynamics.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { buildSpatialWorld } from "./spatial-world.js";
@@ -247,8 +247,10 @@ export function advanceSimulation(
         }
       }
       environment = updateEnvironmentalConditions(environment, state.world, inhabited, economies, state.spatial);
+      environment = updateSoilFertility(environment, state.world, inhabited, economies, state.spatial);
       const forestStockRatios = getStateForestStockRatios(environment, inhabited, state.spatial);
-      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios);
+      const soilFertilityRatios = getStateSoilFertilityRatios(environment, inhabited, state.spatial);
+      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
