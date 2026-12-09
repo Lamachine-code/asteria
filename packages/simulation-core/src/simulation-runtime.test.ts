@@ -102,7 +102,7 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.economies).toHaveLength(initial.economies.length);
     for (const economy of restored.economies) {
-      expect(economy.sectors).toHaveLength(4);
+      expect(economy.sectors).toHaveLength(5);
       expect(economy.sectors?.every((sector) => typeof sector.development === "number")).toBe(true);
     }
   });
@@ -140,6 +140,7 @@ describe("simulation runtime", () => {
       expect(condition.forestCover).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.forestCover);
       expect(condition.waterAvailability).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.waterAvailability);
       expect(condition.mineralStock).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.mineralStock);
+      expect(condition.fossilFuelStock).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.fossilFuelStock);
     }
   });
 
