@@ -105,10 +105,7 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       // Otherwise rounding the saved value would make the first monthly update
       // silently reduce output even when policy execution increases development.
       const development = Math.round(sector.development);
-      const forestStockRatio = sector.sector === "forestry"
-        ? Math.max(0, Math.min(1, forestStockRatios?.get(economy.stateId) ?? 1))
-        : 1;
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * forestStockRatio);
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100);
       return {
         ...sector,
         development,
@@ -249,7 +246,10 @@ export function closeMonthlyBudgets(
       const developmentGain = infrastructureExecution * sensitivity.infrastructure * 0.08
         + regulatoryExecution * sensitivity.regulation * 0.04;
       const development = Math.max(0, Math.min(100, currentDevelopment + developmentGain));
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100);
+      const forestStockRatio = sector.sector === "forestry"
+        ? Math.max(0, Math.min(1, forestStockRatios?.get(economy.stateId) ?? 1))
+        : 1;
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * forestStockRatio);
       return {
         ...sector,
         development: Math.round(development * 100) / 100,
