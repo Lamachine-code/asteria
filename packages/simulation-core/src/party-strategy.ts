@@ -83,7 +83,14 @@ export function updatePartyStrategies(
     const flexibility = clamp(party.strategicFlexibility, 0, 100) / 100;
     const adaptationWeight = clamp(0.18 + flexibility * 0.32 + (party.support < 15 ? 0.06 : 0), 0.18, 0.55);
     const maxStep = 1.2 + flexibility * 3.2;
-    const keys: readonly (keyof PartyProgram)[] = [\n      "publicSpending", "taxation", "socialProtection", "defense", "economicRegulation", "infrastructure"\n    ];
+    const keys: readonly (keyof PartyProgram)[] = [
+      "publicSpending",
+      "taxation",
+      "socialProtection",
+      "defense",
+      "economicRegulation",
+      "infrastructure"
+    ];
     const nextProgram = { ...party.program };
     let largestGap = 0;
 
