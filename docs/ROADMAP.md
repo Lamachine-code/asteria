@@ -106,9 +106,12 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [ ] Politiques publiques étendues, budgets détaillés, nominations et directives.
 - [x] Premiers acteurs collectifs organisés : services publics, organisations économiques et intérêts territoriaux ; leurs réactions alimentent popularité et pression politique.
 - [x] Premiers partis politiques par État : soutien estimé, organisation, mobilisation et statut adapté au régime ; leurs rapports de force évoluent mensuellement et alimentent la pression de l’opposition.
+- [x] Identités idéologiques persistantes et programmes distincts couvrant dépenses publiques, fiscalité, protection sociale, défense, régulation économique et infrastructures ; migration des anciennes sauvegardes.
+- [ ] Révision stratégique des programmes selon les attentes électorales, les groupes influents et les contraintes, avec respect des convictions fondamentales (LLM événementiel + validation moteur).
 - [x] Premier cycle électoral quadriennal dans les régimes pluralistes ; résultats déterministes, majorité gouvernementale et coalition.
 - [ ] Mandats politiques, négociations de coalition, sondages et alternance avec conséquences sur les fonctions du joueur.
 - [ ] Promesses, déclarations et crédibilité politique.
+- [ ] Exécution des programmes gouvernementaux : traduction des engagements en politiques sectorielles et mesure des écarts entre promesses et résultats.
 - [ ] Protestations, grèves, crises gouvernementales, répression, coups d'État et changements constitutionnels dans un modèle MVP.
 - [ ] Perte de fonction/pouvoir et possibilité de continuer comme autre acteur influent.
 - [x] Séparer les domaines de l'interface : économie et finances publiques dans Économie ; climat politique, groupes d'intérêt, partis, élections et coalitions dans Politique.
