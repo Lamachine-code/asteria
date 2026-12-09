@@ -404,7 +404,19 @@ export function parseSaveGame(serialized: string): SimulationState {
     ...state,
     spatial,
     environment: Array.isArray(state.environment)
-      ? state.environment as unknown as CellEnvironmentalCondition[]
+      ? (() => {
+        const defaults = initializeEnvironmentalConditions(state.world as unknown as GeneratedWorld, spatial);
+        const defaultByCell = new Map(defaults.map((entry) => [entry.cellId, entry]));
+        return state.environment.map((entry) => {
+          if (!isRecord(entry)) return entry;
+          const baseline = defaultByCell.get(typeof entry.cellId === "number" ? entry.cellId : -1);
+          return {
+            ...entry,
+            forestCover: typeof entry.forestCover === "number" ? entry.forestCover : baseline?.forestCover ?? 0,
+            soilFertility: typeof entry.soilFertility === "number" ? entry.soilFertility : baseline?.soilFertility ?? 0
+          };
+        });
+      })()
       : initializeEnvironmentalConditions(state.world as unknown as GeneratedWorld, spatial),
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
