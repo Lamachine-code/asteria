@@ -36,6 +36,8 @@ export function settleInternationalEnergyTrade(
     const owner = stateByCell.get(cell.cellId);
     if (!owner) continue;
     for (const neighborId of cell.neighborIds) {
+      // Each undirected cell border is counted once.
+      if (cell.cellId >= neighborId) continue;
       const neighborOwner = stateByCell.get(neighborId);
       if (!neighborOwner || neighborOwner === owner) continue;
       const key = pairKey(owner, neighborOwner);
