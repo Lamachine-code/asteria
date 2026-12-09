@@ -18,10 +18,12 @@ import { initializeElectionSystems, refreshElectionSystems, resolveDueElections 
 import type { StateElectionSystem } from "./elections.js";
 import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
 import { applyGovernmentPrograms } from "./government-programs.js";
+import { initializeElectorates, updateElectorates } from "./voter-preferences.js";
+import type { StateElectorate } from "./voter-preferences.js";
 import type { StateGovernance } from "./state-governance.js";
 
-export const SAVE_SCHEMA_VERSION = 9;
-export const SIMULATION_ENGINE_VERSION = "0.9.0";
+export const SAVE_SCHEMA_VERSION = 10;
+export const SIMULATION_ENGINE_VERSION = "1.0.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -61,7 +63,7 @@ export interface SimulationState {
   readonly economies: readonly StateEconomy[];
   readonly player: PlayerCharacter;
   readonly politicalClimates: readonly StatePoliticalClimate[];
-  readonly politicalGroups: readonly PoliticalInterestGroup[];
+  readonly politicalGroups: readonly PoliticalInterestGroup[];\n  readonly electorates: readonly StateElectorate[];
   readonly politicalParties: readonly PoliticalParty[];
   readonly elections: readonly StateElectionSystem[];
   readonly governance: readonly StateGovernance[];
@@ -120,7 +122,7 @@ export function createNewSimulation(seed: string): SimulationState {
     economies: initializeStateEconomies(inhabited),
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
-    politicalGroups: initializePoliticalGroups(inhabited),
+    politicalGroups: initializePoliticalGroups(inhabited),\n    electorates: initializeElectorates(inhabited),
     governance,
     politicalParties,
     elections: initializeElectionSystems(governance, politicalParties),
@@ -199,7 +201,7 @@ export function advanceSimulation(
   let economies = state.economies;
   let player = state.player;
   let politicalClimates = state.politicalClimates;
-  let politicalGroups = state.politicalGroups;
+  let politicalGroups = state.politicalGroups;\n  let electorates = state.electorates;
   let politicalParties = state.politicalParties;
   let elections = state.elections;
   let governance = state.governance;
@@ -255,7 +257,7 @@ export function advanceSimulation(
       journal = appendJournal(journal, createEntry(day, "system", "Point mensuel", "Les comptes publics sont clôturés et une nouvelle période commence."));
     }
 
-    const electionUpdate = resolveDueElections(elections, politicalParties, day);
+    const electionUpdate = resolveDueElections(elections, politicalParties, day, electorates);
     if (electionUpdate.results.length > 0) {
       elections = electionUpdate.systems;
       politicalParties = electionUpdate.parties;
@@ -315,13 +317,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== 9 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== 9 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== "0.9.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -359,7 +361,7 @@ export function parseSaveGame(serialized: string): SimulationState {
     politicalParties: migratedParties,
     elections: Array.isArray(state.elections) ? state.elections : initializeElectionSystems(migratedGovernance, migratedParties)
   };
-  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.governance) || !Array.isArray(migrated.politicalParties) || !Array.isArray(migrated.elections)) {
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.electorates) || !Array.isArray(migrated.governance) || !Array.isArray(migrated.politicalParties) || !Array.isArray(migrated.elections)) {
     throw new Error("Save file is missing state economy data");
   }
   return migrated as unknown as SimulationState;
