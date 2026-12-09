@@ -101,10 +101,14 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       energy: 72_000
     };
     const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => {
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * sector.development / 100);
+      // Store the same development value used to calculate initial output.
+      // Otherwise rounding the saved value would make the first monthly update
+      // silently reduce output even when policy execution increases development.
+      const development = Math.round(sector.development);
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100);
       return {
         ...sector,
-        development: Math.round(sector.development),
+        development,
         annualOutput,
         estimatedWorkers: Math.round(annualOutput / outputPerWorker[sector.sector])
       };
