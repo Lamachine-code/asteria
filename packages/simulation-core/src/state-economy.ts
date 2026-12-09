@@ -9,8 +9,20 @@ export interface PolicyImplementationLevels {
   readonly infrastructure: number;
 }
 
+export type EconomicSectorId = "agriculture" | "forestry" | "mining" | "energy";
+
+export interface StateSectorAccount {
+  readonly sector: EconomicSectorId;
+  /** Relative productive capacity inferred from local resource potential, 0..100. */
+  readonly capacity: number;
+  /** Annual output proxy in credits; not a market price or physical quantity. */
+  readonly annualOutput: number;
+}
+
 export interface StateEconomy {
   readonly stateId: string;
+  /** Optional for compatibility with saves created before sector accounts existed. */
+  readonly sectors?: readonly StateSectorAccount[];
   /** Actual execution of non-fiscal government commitments, 0..100. */
   readonly policyImplementation?: PolicyImplementationLevels;
   readonly gdpPerCapita: number;
@@ -35,7 +47,7 @@ export interface EconomyUpdate {
 const roundMoney = (value: number) => Math.max(0, Math.round(value));
 
 /** Establishes a deterministic, deliberately abstract baseline economy for each state. */
-export function initializeStateEconomies(world: InhabitedWorld): readonly StateEconomy[] {
+export function initializeStateEconomies(world: InhabitedWorld, spatial?: SpatialWorld): readonly StateEconomy[] {
   const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
   return world.states.map((state) => {
     const gdpPerCapita = Math.round(random.range(2_800, 15_500));
