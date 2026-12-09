@@ -64,6 +64,7 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(serializeSaveGame(progressed, "2026-12-08T00:00:00.000Z"));
     expect(restored.day).toBe(progressed.day);
     expect(restored.world.cells).toEqual(progressed.world.cells);
+    expect(restored.environment).toEqual(progressed.environment);
     expect(advanceSimulation(restored, 20)).toEqual(advanceSimulation(progressed, 20));
   });
 
