@@ -107,6 +107,33 @@ describe("simulation runtime", () => {
     }
   });
 
+  it("migrates saves created before fossil energy was separated", () => {
+    const initial = createNewSimulation("fossil-energy-legacy-migration-test");
+    const legacyEconomies = initial.economies.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors!.filter((sector) => sector.sector !== "fossilEnergy")
+    }));
+    const legacySpatial = {
+      ...initial.spatial,
+      resourcePotentials: initial.spatial.resourcePotentials.map(({ cellId, values }) => {
+        const { fossilFuels: _fossilFuels, ...legacyValues } = values;
+        return { cellId, values: legacyValues };
+      }),
+      resourceDeposits: initial.spatial.resourceDeposits.filter((deposit) => deposit.type !== "fossilFuels")
+    };
+    const legacyEnvironment = initial.environment.map(({ fossilFuelStock: _stock, ...condition }) => condition);
+    const legacy = {
+      format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...initial, economies: legacyEconomies, spatial: legacySpatial, environment: legacyEnvironment }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.spatial.resourcePotentials.every((entry) => typeof entry.values.fossilFuels === "number")).toBe(true);
+    expect(restored.economies.every((economy) =>
+      economy.sectors?.some((sector) => sector.sector === "fossilEnergy")
+    )).toBe(true);
+    expect(restored.environment.every((condition) => typeof condition.fossilFuelStock === "number")).toBe(true);
+  });
+
   it("infers productive development for sector records from older saves", () => {
     const initial = createNewSimulation("sector-development-migration-test");
     const legacyEconomies = initial.economies.map((economy) => ({
