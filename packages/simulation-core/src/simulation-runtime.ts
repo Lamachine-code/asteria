@@ -17,6 +17,7 @@ import type { PoliticalParty } from "./political-parties.js";
 import { initializeElectionSystems, refreshElectionSystems, resolveDueElections } from "./elections.js";
 import type { StateElectionSystem } from "./elections.js";
 import { updateInstitutionalGovernance } from "./institutional-dynamics.js";
+import { applyGovernmentPrograms } from "./government-programs.js";
 import type { StateGovernance } from "./state-governance.js";
 
 export const SAVE_SCHEMA_VERSION = 9;
@@ -215,6 +216,14 @@ export function advanceSimulation(
       journal = appendJournal(journal, createEntry(day, "system", "Bilan annuel", "Une nouvelle année de simulation commence."));
     }
     if (date.getUTCDate() === 1) {
+      const programUpdate = applyGovernmentPrograms(economies, politicalParties, elections);
+      economies = programUpdate.economies;
+      for (const change of programUpdate.changes) {
+        if (Math.abs(change.taxRate - change.previousTaxRate) < 0.0005 && Math.abs(change.publicSpendingRate - change.previousPublicSpendingRate) < 0.0005) continue;
+        const stateName = inhabited.states.find((entry) => entry.id === change.stateId)?.name ?? change.stateId;
+        journal = appendJournal(journal, createEntry(day, "politics", "Orientation budgétaire du gouvernement",
+          `${stateName} : le programme de la coalition fait évoluer progressivement les prélèvements vers ${(change.taxRate * 100).toFixed(1)} % du PIB et les dépenses publiques vers ${(change.publicSpendingRate * 100).toFixed(1)} % du PIB.`));
+      }
       const budget = closeMonthlyBudgets(inhabited, economies);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
