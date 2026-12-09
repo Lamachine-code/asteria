@@ -178,7 +178,8 @@ export function closeMonthlyBudgets(
   inhabited: InhabitedWorld,
   economies: readonly StateEconomy[],
   spatial?: SpatialWorld,
-  forestStockRatios?: ReadonlyMap<string, number>
+  forestStockRatios?: ReadonlyMap<string, number>,
+  soilFertilityRatios?: ReadonlyMap<string, number>
 ): EconomyUpdate {
   const populationByState = new Map(inhabited.states.map((state) => [state.id, state.population]));
   const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
@@ -246,10 +247,12 @@ export function closeMonthlyBudgets(
       const developmentGain = infrastructureExecution * sensitivity.infrastructure * 0.08
         + regulatoryExecution * sensitivity.regulation * 0.04;
       const development = Math.max(0, Math.min(100, currentDevelopment + developmentGain));
-      const forestStockRatio = sector.sector === "forestry"
+      const resourceConditionRatio = sector.sector === "forestry"
         ? Math.max(0, Math.min(1, forestStockRatios?.get(economy.stateId) ?? 1))
-        : 1;
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * forestStockRatio);
+        : sector.sector === "agriculture"
+          ? Math.max(0, Math.min(1, soilFertilityRatios?.get(economy.stateId) ?? 1))
+          : 1;
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * resourceConditionRatio);
       return {
         ...sector,
         development: Math.round(development * 100) / 100,
