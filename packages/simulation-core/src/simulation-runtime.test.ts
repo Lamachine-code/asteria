@@ -111,7 +111,7 @@ describe("simulation runtime", () => {
     expect(updated.journal.at(-1)?.title).toBe("Directive budgétaire adoptée");
     const monthEnd = advanceSimulation(setSimulationStatus(updated, "running"), 31);
     const monthEconomy = monthEnd.economies.find((entry) => entry.stateId === stateId)!;
-    expect(monthEconomy.lastMonthlyExpenditure).toBe(Math.round(monthEconomy.annualGDP * after.publicSpendingRate / 12));
+    expect(monthEconomy.lastMonthlyExpenditure).toBe(Math.round(monthEconomy.annualGDP * monthEconomy.publicSpendingRate / 12));
     expect(updated.journal.at(-1)?.description).toContain("exécution de");
     expect(monthEnd.player.politicalCapital).toBe(45);
     expect(monthEnd.politicalClimates).toHaveLength(initial.inhabited.states.length);
