@@ -103,6 +103,7 @@ Le MVP doit contenir une version simple mais fonctionnelle des domaines qui donn
 - [x] Première boucle de réaction politique : popularité du gouvernement, légitimité et pression de l’opposition évoluent mensuellement selon les services publics et l’équilibre budgétaire.
 - [x] Première différenciation des pouvoirs selon le régime ; capacité et autonomie du gouvernement et de l’administration filtrent l’exécution des directives.
 - [ ] Influence informelle, ressources et limites politiques plus complètes.
+- [x] Première exécution des programmes de coalition sur la trajectoire fiscale : les objectifs de prélèvement et de dépenses publiques sont appliqués progressivement chaque mois.
 - [ ] Politiques publiques étendues, budgets détaillés, nominations et directives.
 - [x] Premiers acteurs collectifs organisés : services publics, organisations économiques et intérêts territoriaux ; leurs réactions alimentent popularité et pression politique.
 - [x] Premiers partis politiques par État : soutien estimé, organisation, mobilisation et statut adapté au régime ; leurs rapports de force évoluent mensuellement et alimentent la pression de l’opposition.
