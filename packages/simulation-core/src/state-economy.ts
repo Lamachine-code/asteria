@@ -60,12 +60,16 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
     const average = (key: "food" | "timber" | "minerals" | "energy") => ownedCells.length > 0
       ? ownedCells.reduce((sum, entry) => sum + entry[key], 0) / ownedCells.length
       : 0;
-    const sectors: StateSectorAccount[] = [
-      { sector: "agriculture", capacity: Math.round(average("food") * 100), annualOutput: 0 },
-      { sector: "forestry", capacity: Math.round(average("timber") * 100), annualOutput: 0 },
-      { sector: "mining", capacity: Math.round(average("minerals") * 100), annualOutput: 0 },
-      { sector: "energy", capacity: Math.round(average("energy") * 100), annualOutput: 0 }
-    ].map((sector) => ({ ...sector, annualOutput: Math.round(annualGDP * 0.12 * sector.capacity / 100) }));
+    const sectorPotentials: { sector: EconomicSectorId; capacity: number }[] = [
+      { sector: "agriculture", capacity: Math.round(average("food") * 100) },
+      { sector: "forestry", capacity: Math.round(average("timber") * 100) },
+      { sector: "mining", capacity: Math.round(average("minerals") * 100) },
+      { sector: "energy", capacity: Math.round(average("energy") * 100) }
+    ];
+    const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => ({
+      ...sector,
+      annualOutput: Math.round(annualGDP * 0.12 * sector.capacity / 100)
+    }));
     return {
       stateId: state.id,
       sectors,
