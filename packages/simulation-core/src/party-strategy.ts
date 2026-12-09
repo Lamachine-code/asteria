@@ -1,3 +1,4 @@
+import { getPartyDoctrineProgram } from "./political-parties.js";
 import type { PoliticalParty, PartyProgram, PartyIdeology } from "./political-parties.js";
 import type { StateElectorate, VoterPreferences } from "./voter-preferences.js";
 
@@ -74,7 +75,7 @@ export function updatePartyStrategies(
     if (!electorate || day - party.lastStrategyReviewDay < REVIEW_INTERVAL_DAYS) return party;
 
     const publicProfile = partyElectorateProfile(party, electorate);
-    const identityTarget = programFromPreferences(party.ideology);
+    const identityTarget = getPartyDoctrineProgram(party.family);
     const voterTarget = programFromPreferences(publicProfile);
     const flexibility = clamp(party.strategicFlexibility, 0, 100) / 100;
     const adaptationWeight = clamp(0.18 + flexibility * 0.32 + (party.support < 15 ? 0.06 : 0), 0.18, 0.55);
