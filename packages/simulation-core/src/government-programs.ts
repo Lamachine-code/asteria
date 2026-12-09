@@ -1,6 +1,7 @@
 import type { StateEconomy } from "./state-economy.js";
 import type { PoliticalParty } from "./political-parties.js";
 import type { StateElectionSystem } from "./elections.js";
+import type { StateGovernance, InstitutionType } from "./state-governance.js";
 
 export interface GovernmentProgramChange {
   readonly stateId: string;
@@ -8,6 +9,11 @@ export interface GovernmentProgramChange {
   readonly taxRate: number;
   readonly previousPublicSpendingRate: number;
   readonly publicSpendingRate: number;
+  readonly implementationChanges: readonly {
+    axis: "socialProtection" | "defense" | "economicRegulation" | "infrastructure";
+    previous: number;
+    current: number;
+  }[];
 }
 
 export interface GovernmentProgramUpdate {
@@ -28,10 +34,12 @@ const moveToward = (current: number, target: number, maxStep: number) =>
 export function applyGovernmentPrograms(
   economies: readonly StateEconomy[],
   parties: readonly PoliticalParty[],
-  elections: readonly StateElectionSystem[]
+  elections: readonly StateElectionSystem[],
+  governance: readonly StateGovernance[] = []
 ): GovernmentProgramUpdate {
   const partiesById = new Map(parties.map((party) => [party.id, party]));
   const mandateByState = new Map(elections.map((entry) => [entry.stateId, entry]));
+  const governanceByState = new Map(governance.map((entry) => [entry.stateId, entry]));
   const changes: GovernmentProgramChange[] = [];
   const updated = economies.map((economy) => {
     const mandate = mandateByState.get(economy.stateId);
@@ -50,16 +58,44 @@ export function applyGovernmentPrograms(
     const targetSpendingRate = 0.12 + weighted("publicSpending") / 100 * 0.20;
     const taxRate = round4(clamp(moveToward(economy.taxRate, targetTaxRate, 0.0014), 0.13, 0.25));
     const publicSpendingRate = round4(clamp(moveToward(economy.publicSpendingRate, targetSpendingRate, 0.0014), 0.12, 0.32));
-    if (taxRate === economy.taxRate && publicSpendingRate === economy.publicSpendingRate) return economy;
+    const stateGovernance = governanceByState.get(economy.stateId);
+    const institutionCapacity = (type: InstitutionType): number =>
+      stateGovernance?.institutions.find((institution) => institution.type === type)?.capacity ?? 0.5;
+    const capacityByAxis = {
+      socialProtection: institutionCapacity("public_services"),
+      defense: institutionCapacity("armed_forces"),
+      economicRegulation: (institutionCapacity("civil_service") + institutionCapacity("government")) / 2,
+      infrastructure: (institutionCapacity("civil_service") + institutionCapacity("public_services")) / 2
+    };
+    const implementation = economy.policyImplementation ?? {
+      socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 0
+    };
+    const axes = ["socialProtection", "defense", "economicRegulation", "infrastructure"] as const;
+    const implementationChanges: { axis: typeof axes[number]; previous: number; current: number }[] = [];
+    const nextImplementation = { ...implementation };
+    for (const axis of axes) {
+      const target = weighted(axis);
+      const fiscalRatio = economy.lastMonthlyRevenue > 0
+        ? clamp(0.72 + economy.lastMonthlyBalance / economy.lastMonthlyRevenue * 0.28, 0.45, 1.05)
+        : 0.72;
+      const maxStep = 0.35 + capacityByAxis[axis] * 1.15 * fiscalRatio;
+      const current = implementation[axis];
+      const next = round4(clamp(moveToward(current, target, maxStep), 0, 100));
+      nextImplementation[axis] = next;
+      if (Math.abs(next - current) >= 0.05) implementationChanges.push({ axis, previous: current, current: next });
+    }
+    const hasFiscalChange = taxRate !== economy.taxRate || publicSpendingRate !== economy.publicSpendingRate;
+    if (!hasFiscalChange && implementationChanges.length === 0) return economy;
 
     changes.push({
       stateId: economy.stateId,
       previousTaxRate: economy.taxRate,
       taxRate,
       previousPublicSpendingRate: economy.publicSpendingRate,
-      publicSpendingRate
+      publicSpendingRate,
+      implementationChanges
     });
-    return { ...economy, taxRate, publicSpendingRate };
+    return { ...economy, taxRate, publicSpendingRate, policyImplementation: nextImplementation };
   });
   return { economies: updated, changes };
 }
