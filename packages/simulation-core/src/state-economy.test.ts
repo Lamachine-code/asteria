@@ -72,6 +72,27 @@ describe("state economy and population", () => {
     }
   });
 
+  it("reduces productivity gradually when domestic energy supply cannot meet demand", () => {
+    const base = initializeStateEconomies(inhabited, buildSpatialWorld(
+      generateWorld({ seed: "energy-shortage-test" }), inhabited
+    ));
+    const energyConstrained = base.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors!.map((sector) =>
+        sector.sector === "energy" || sector.sector === "fossilEnergy"
+          ? { ...sector, annualOutput: 0 }
+          : sector
+      )
+    }));
+    const normalUpdate = closeMonthlyBudgets(inhabited, base);
+    const constrainedUpdate = closeMonthlyBudgets(inhabited, energyConstrained);
+
+    for (let index = 0; index < base.length; index += 1) {
+      expect(constrainedUpdate.economies[index]!.gdpPerCapita)
+        .toBeLessThan(normalUpdate.economies[index]!.gdpPerCapita);
+    }
+  });
+
   it("weights natural sector potential by the real area of territorial cells", () => {
     const world = generateWorld({ seed: "economy-test" });
     const spatial = buildSpatialWorld(world, inhabited);
