@@ -84,6 +84,40 @@ describe("simulation runtime", () => {
     expect(afterYear.journal.some((entry) => entry.category === "society")).toBe(true);
   });
 
+  it("migrates existing economy records with newly introduced sector data", () => {
+    const initial = createNewSimulation("sector-account-migration-test");
+    const legacyEconomies = initial.economies.map(({ sectors: _sectors, ...economy }) => economy);
+    const legacy = {
+      format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...initial, economies: legacyEconomies }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.economies).toHaveLength(initial.economies.length);
+    for (const economy of restored.economies) {
+      expect(economy.sectors).toHaveLength(4);
+      expect(economy.sectors?.every((sector) => typeof sector.development === "number")).toBe(true);
+    }
+  });
+
+  it("infers productive development for sector records from older saves", () => {
+    const initial = createNewSimulation("sector-development-migration-test");
+    const legacyEconomies = initial.economies.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors?.map(({ development: _development, ...sector }) => sector)
+    }));
+    const legacy = {
+      format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...initial, economies: legacyEconomies }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    for (const economy of restored.economies) {
+      for (const sector of economy.sectors ?? []) {
+        expect(sector.development).toBeGreaterThanOrEqual(0);
+        expect(sector.development).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
   it("migrates version 1 saves by initializing economy data", () => {
     const initial = createNewSimulation("legacy-save-test");
     const { economies: _economies, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
