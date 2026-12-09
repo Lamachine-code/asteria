@@ -25,3 +25,39 @@
 .policy-actions{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}
 .policy-actions .control{flex:1;min-width:120px;text-align:center;border-color:#806e4d;color:#e3c98f}
 .policy-actions .control:disabled{opacity:.35;cursor:not-allowed}
+
+/* Country intelligence tabs: one horizontal rail at every viewport size. */
+.panel-tabs{
+  display:flex;
+  flex:0 0 auto;
+  min-width:0;
+  max-width:calc(100% + 4px);
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  scroll-snap-type:x proximity;
+  touch-action:pan-x pan-y;
+}
+.panel-tabs::-webkit-scrollbar{display:none}
+.panel-tabs button{
+  flex:0 0 auto;
+  min-width:max-content;
+  padding:12px 11px 10px;
+  white-space:nowrap;
+  scroll-snap-align:start;
+}
+.panel-tabs button:focus-visible{
+  outline:1px solid var(--gold);
+  outline-offset:-3px;
+  border-radius:3px;
+}
+.resource-card{padding:12px}
+.resource-description{font-size:9px;line-height:1.45;color:#91a0aa;margin:9px 0 2px}
+.resource-current i{background:linear-gradient(90deg,#6c9d8c,#d1b579)}
+.resource-flow-note{font-size:9px;color:#8fb5a2;margin-top:9px;line-height:1.4}
+@media(max-width:760px){
+  .panel-tabs{margin-right:-13px;padding-right:13px}
+  .panel-tabs button{padding:11px 10px 9px;min-width:max-content}
+}
