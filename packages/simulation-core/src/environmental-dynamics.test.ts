@@ -3,8 +3,10 @@ import { createNewSimulation } from "./simulation-runtime.js";
 import { closeMonthlyBudgets } from "./state-economy.js";
 import {
   getStateForestStockRatios,
+  getStateSoilFertilityRatios,
   initializeEnvironmentalConditions,
-  updateEnvironmentalConditions
+  updateEnvironmentalConditions,
+  updateSoilFertility
 } from "./environmental-dynamics.js";
 
 describe("environmental dynamics", () => {
@@ -66,4 +68,53 @@ describe("environmental dynamics", () => {
       expect(entry.forestCover).toBeLessThanOrEqual(potential.get(entry.cellId) ?? 0);
     }
   });
+  it("depletes agricultural soils, allows recovery, and constrains crop output", () => {
+    const game = createNewSimulation("soil-fertility-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const state = game.inhabited.states.find((candidate) =>
+      candidate.sovereignCellIds.some((cellId) =>
+        game.spatial.resourcePotentials.some((entry) => entry.cellId === cellId && entry.values.food > 0.25)
+      )
+    )!;
+    const target = initial.find((entry) => state.sovereignCellIds.includes(entry.cellId) && entry.soilFertility > 0)!;
+    const intensiveAgriculture = game.economies.map((economy) => economy.stateId === state.id
+      ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "agriculture"
+        ? { ...sector, development: 100 }
+        : sector) }
+      : economy);
+    const depleted = updateSoilFertility(initial, game.world, game.inhabited, intensiveAgriculture, game.spatial);
+    expect(depleted.find((entry) => entry.cellId === target.cellId)!.soilFertility)
+      .toBeLessThan(target.soilFertility);
+
+    const fertilityRatios = getStateSoilFertilityRatios(depleted, game.inhabited, game.spatial);
+    expect(fertilityRatios.get(state.id)).toBeLessThan(1);
+    const baseline = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const degraded = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial, undefined, fertilityRatios).economies
+      .find((economy) => economy.stateId === state.id)!;
+    expect(degraded.sectors!.find((sector) => sector.sector === "agriculture")!.annualOutput)
+      .toBeLessThan(baseline.sectors!.find((sector) => sector.sector === "agriculture")!.annualOutput);
+
+    const lowFertility = initial.map((entry) => entry.cellId === target.cellId
+      ? { ...entry, soilFertility: 50 }
+      : entry);
+    const noAgriculture = intensiveAgriculture.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors!.map((sector) => sector.sector === "agriculture"
+        ? { ...sector, development: 0 }
+        : sector)
+    }));
+    const recovered = updateSoilFertility(lowFertility, game.world, game.inhabited, noAgriculture, game.spatial);
+    expect(recovered.find((entry) => entry.cellId === target.cellId)!.soilFertility).toBeGreaterThan(50);
+  });
+
+  it("keeps soil fertility bounded and initializes non-land cells at zero", () => {
+    const game = createNewSimulation("soil-fertility-bounds-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    expect(initial.every((entry) => entry.soilFertility >= 0 && entry.soilFertility <= 100)).toBe(true);
+    expect(initial.find((entry) => entry.cellId === game.world.cells.find((cell) => cell.biome === "ocean")?.id)?.soilFertility).toBe(0);
+    const updated = updateSoilFertility(initial, game.world, game.inhabited, game.economies, game.spatial);
+    expect(updated.every((entry) => entry.soilFertility >= 0 && entry.soilFertility <= 100)).toBe(true);
+  });
+
 });
