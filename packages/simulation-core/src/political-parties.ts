@@ -109,6 +109,11 @@ const PARTY_DOCTRINES: Record<PoliticalPartyFamily, { ideology: PartyIdeology; p
   }
 };
 
+/** Returns the durable programme baseline associated with a party family. */
+export function getPartyDoctrineProgram(family: PoliticalPartyFamily): PartyProgram {
+  return PARTY_DOCTRINES[family].program;
+}
+
 export function normalizePoliticalParties(parties: readonly PoliticalParty[]): readonly PoliticalParty[] {
   return parties.map((party) => {
     const doctrine = PARTY_DOCTRINES[party.family] ?? PARTY_DOCTRINES.civic;
