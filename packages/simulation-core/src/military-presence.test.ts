@@ -3,6 +3,7 @@ import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import { generateStateGovernance } from "./state-governance.js";
 import { generateMilitaryPresence } from "./military-presence.js";
+import { initializeStateEconomies } from "./state-economy.js";
 
 describe("generateMilitaryPresence", () => {
   it("creates deterministic forces for every state without changing territorial layers", () => {
@@ -33,6 +34,24 @@ describe("generateMilitaryPresence", () => {
         expect(formation.readiness).toBeLessThanOrEqual(1);
       }
     }
+  });
+
+  it("raises military readiness when defense policy is effectively implemented", () => {
+    const inhabited = populateWorld(generateWorld({ seed: "military-policy-test", width: 72, height: 36 }));
+    const governance = generateStateGovernance(inhabited);
+    const economies = initializeStateEconomies(inhabited);
+    const baseline = generateMilitaryPresence(inhabited, governance, economies);
+    const implemented = generateMilitaryPresence(inhabited, governance, economies.map((economy) => ({
+      ...economy,
+      policyImplementation: {
+        socialProtection: 0,
+        defense: 100,
+        economicRegulation: 0,
+        infrastructure: 0
+      }
+    })));
+    expect(implemented.every((force, index) => force.readiness >= baseline[index]!.readiness)).toBe(true);
+    expect(implemented.some((force, index) => force.readiness > baseline[index]!.readiness)).toBe(true);
   });
 
   it("rejects incomplete governance data", () => {
