@@ -272,7 +272,7 @@ export default function App() {
                 {resource.current !== null ? <>
                   <div className="institution-meta"><span>{resource.key === "minerals" || resource.key === "fossilFuels" ? "Stock restant" : resource.key === "timber" ? "Couvert forestier disponible" : resource.key === "freshwater" ? "Disponibilité actuelle" : "Fertilité actuelle"}</span><b>{Math.round(resource.current * 100)} %</b></div>
                   <div className="meter resource-current"><i style={{ width: `${resource.current * 100}%` }} /></div>
-                </> : {resource.key === "energy" ? <div className="resource-flow-note">Ressource de flux : le potentiel solaire et éolien se renouvelle et ne s’épuise pas par extraction d’un stock.</div> : <div className="resource-flow-note">Aucun potentiel ou stock exploitable identifié pour cette ressource sur le territoire.</div>}}
+                </> : resource.key === "energy" ? <div className="resource-flow-note">Ressource de flux : le potentiel solaire et éolien se renouvelle et ne s’épuise pas par extraction d’un stock.</div> : <div className="resource-flow-note">Aucun potentiel ou stock exploitable identifié pour cette ressource sur le territoire.</div>}
               </div>)}
               <div className="section-caption spaced">COMPRENDRE LES INDICATEURS</div>
               <p className="panel-intro">Le potentiel naturel évolue peu ou pas à l’échelle d’une partie. Les stocks forestiers, hydriques, minéraux et fossiles évoluent avec l’exploitation, la régénération et les conditions locales. Les combustibles fossiles sont finis ; les flux solaires et éoliens sont renouvelables. La fertilité des terres et l’eau disponible influencent déjà la production agricole.</p>
