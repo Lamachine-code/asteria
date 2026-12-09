@@ -110,7 +110,16 @@ export function closeMonthlyBudgets(
   const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
   const updated = economies.map((economy) => {
     const population = populationByState.get(economy.stateId) ?? 0;
-    const annualGDP = population * economy.gdpPerCapita;
+    const implementation = economy.policyImplementation;
+    const infrastructure = Math.max(0, Math.min(100, implementation?.infrastructure ?? 0)) / 100;
+    const regulation = Math.max(0, Math.min(100, implementation?.economicRegulation ?? 0));
+    // Infrastructure lowers logistical friction; balanced regulation supports
+    // predictable investment. These are small monthly productivity gains,
+    // not instant GDP bonuses, and remain zero for legacy saves without policies.
+    const regulatoryQuality = 1 - Math.abs(regulation - 50) / 50;
+    const monthlyProductivityGrowth = infrastructure * 0.00018 + regulatoryQuality * 0.00008;
+    const gdpPerCapita = Math.round(economy.gdpPerCapita * (1 + monthlyProductivityGrowth) * 1_000_000) / 1_000_000;
+    const annualGDP = population * gdpPerCapita;
     const revenue = Math.round(annualGDP * economy.taxRate / 12);
     const expenditure = Math.round(annualGDP * economy.publicSpendingRate / 12);
     const balance = revenue - expenditure;
@@ -127,7 +136,7 @@ export function closeMonthlyBudgets(
       treasury += balance - repayment;
     }
     const next = {
-      ...economy, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
+      ...economy, gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
       lastMonthlyRevenue: revenue, lastMonthlyExpenditure: expenditure, lastMonthlyBalance: balance
     };
     budgetEvents.push({ stateId: economy.stateId, balance, treasury: next.treasury, debt: next.debt });
