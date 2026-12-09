@@ -229,9 +229,17 @@ export function closeMonthlyBudgets(
     const regulatoryExecution = Math.max(0, Math.min(100, implementation?.economicRegulation ?? 0)) / 100;
     // Infrastructure returns depend on usable links between settlements;
     // investment in isolated or rugged terrain has lower productivity effects.
+    const energyAccount = calculateEnergyAccount(economy.annualGDP, economy.sectors);
+    const energyShortfallRatio = energyAccount.annualEnergyDemand > 0
+      ? energyAccount.energyImportRequirement / energyAccount.annualEnergyDemand
+      : 0;
+    // Persistent energy shortages constrain productive activity; the penalty
+    // is deliberately gradual and smaller than the maximum infrastructure return.
+    const monthlyEnergyPenalty = energyShortfallRatio * 0.00012;
     const monthlyProductivityGrowth = infrastructure * 0.00018 * geographicReadiness
-      + regulatoryExecution * 0.00008;
-    const gdpPerCapita = Math.round(economy.gdpPerCapita * (1 + monthlyProductivityGrowth) * 1_000_000) / 1_000_000;
+      + regulatoryExecution * 0.00008 - monthlyEnergyPenalty;
+    const gdpPerCapita = Math.max(1, Math.round(economy.gdpPerCapita
+      * (1 + monthlyProductivityGrowth) * 1_000_000) / 1_000_000);
     const annualGDP = population * gdpPerCapita;
     const revenue = Math.round(annualGDP * economy.taxRate / 12);
     const expenditure = Math.round(annualGDP * economy.publicSpendingRate / 12);
