@@ -3,7 +3,7 @@ import { generateStateGovernance } from "./state-governance.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
-import { getStateForestStockRatios, getStateMineralStockRatios, getStateSoilFertilityRatios, getStateWaterAvailabilityRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions, updateMineralStocks, updateSoilFertility, updateWaterAvailability } from "./environmental-dynamics.js";
+import { getStateForestStockRatios, getStateFossilFuelStockRatios, getStateMineralStockRatios, getStateSoilFertilityRatios, getStateWaterAvailabilityRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions, updateFossilFuelStocks, updateMineralStocks, updateSoilFertility, updateWaterAvailability } from "./environmental-dynamics.js";
 import type { CellEnvironmentalCondition } from "./environmental-dynamics.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { buildSpatialWorld } from "./spatial-world.js";
@@ -250,11 +250,13 @@ export function advanceSimulation(
       environment = updateSoilFertility(environment, state.world, inhabited, economies, state.spatial);
       environment = updateWaterAvailability(environment, state.world, inhabited, economies, state.spatial);
       environment = updateMineralStocks(environment, state.world, inhabited, economies, state.spatial);
+      environment = updateFossilFuelStocks(environment, state.world, inhabited, economies, state.spatial);
       const forestStockRatios = getStateForestStockRatios(environment, inhabited, state.spatial);
       const soilFertilityRatios = getStateSoilFertilityRatios(environment, inhabited, state.spatial);
       const mineralStockRatios = getStateMineralStockRatios(environment, inhabited, state.spatial);
       const waterAvailabilityRatios = getStateWaterAvailabilityRatios(environment, inhabited, state.spatial);
-      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios, mineralStockRatios, waterAvailabilityRatios);
+      const fossilFuelStockRatios = getStateFossilFuelStockRatios(environment, inhabited, state.spatial);
+      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios, mineralStockRatios, waterAvailabilityRatios, fossilFuelStockRatios);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
@@ -377,8 +379,10 @@ export function parseSaveGame(serialized: string): SimulationState {
     throw new Error("Save date does not match its simulation day");
   }
   const inhabited = state.inhabited as unknown as InhabitedWorld;
-  const spatial = isRecord(state.spatial)
-    ? state.spatial as unknown as SpatialWorld
+  const storedSpatial = isRecord(state.spatial) ? state.spatial as unknown as SpatialWorld : null;
+  const spatial = storedSpatial
+    && storedSpatial.resourcePotentials.every((entry) => typeof entry.values.fossilFuels === "number")
+    ? storedSpatial
     : buildSpatialWorld(state.world as unknown as GeneratedWorld, inhabited);
   const defaultEconomies = initializeStateEconomies(inhabited, spatial);
   const migratedEconomies = Array.isArray(state.economies)
@@ -419,7 +423,8 @@ export function parseSaveGame(serialized: string): SimulationState {
             forestCover: typeof entry.forestCover === "number" ? entry.forestCover : baseline?.forestCover ?? 0,
             soilFertility: typeof entry.soilFertility === "number" ? entry.soilFertility : baseline?.soilFertility ?? 0,
             waterAvailability: typeof entry.waterAvailability === "number" ? entry.waterAvailability : baseline?.waterAvailability ?? 0,
-            mineralStock: typeof entry.mineralStock === "number" ? entry.mineralStock : baseline?.mineralStock ?? 0
+            mineralStock: typeof entry.mineralStock === "number" ? entry.mineralStock : baseline?.mineralStock ?? 0,
+            fossilFuelStock: typeof entry.fossilFuelStock === "number" ? entry.fossilFuelStock : baseline?.fossilFuelStock ?? 0
           };
         });
       })()
