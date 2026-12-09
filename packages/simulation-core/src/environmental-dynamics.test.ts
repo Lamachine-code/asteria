@@ -3,11 +3,13 @@ import { createNewSimulation } from "./simulation-runtime.js";
 import { closeMonthlyBudgets } from "./state-economy.js";
 import {
   getStateForestStockRatios,
+  getStateFossilFuelStockRatios,
   getStateMineralStockRatios,
   getStateSoilFertilityRatios,
   getStateWaterAvailabilityRatios,
   initializeEnvironmentalConditions,
   updateEnvironmentalConditions,
+  updateFossilFuelStocks,
   updateMineralStocks,
   updateSoilFertility,
   updateWaterAvailability
@@ -154,6 +156,50 @@ describe("environmental dynamics", () => {
       .toBe(depleted.find((entry) => entry.cellId === target.cellId)!.mineralStock);
   });
 
+
+  it("depletes finite fossil-fuel reserves and keeps renewable energy independent", () => {
+    const game = createNewSimulation("fossil-fuel-depletion-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const state = game.inhabited.states.find((candidate) =>
+      candidate.sovereignCellIds.some((cellId) =>
+        (game.spatial.resourcePotentials.find((entry) => entry.cellId === cellId)?.values.fossilFuels ?? 0) > 0.2
+      )
+    )!;
+    const target = initial.find((entry) =>
+      state.sovereignCellIds.includes(entry.cellId) && entry.fossilFuelStock > 20
+    )!;
+    const intensiveExtraction = game.economies.map((economy) => economy.stateId === state.id
+      ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "fossilEnergy"
+        ? { ...sector, development: 100 }
+        : sector) }
+      : economy);
+    const depleted = updateFossilFuelStocks(initial, game.world, game.inhabited, intensiveExtraction, game.spatial);
+    expect(depleted.find((entry) => entry.cellId === target.cellId)!.fossilFuelStock)
+      .toBeLessThan(target.fossilFuelStock);
+    expect(depleted.every((entry) => entry.fossilFuelStock >= 0 && entry.fossilFuelStock <= 100)).toBe(true);
+
+    const ratios = getStateFossilFuelStockRatios(depleted, game.inhabited, game.spatial);
+    expect(ratios.get(state.id)).toBeLessThan(1);
+    const baseline = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const constrained = closeMonthlyBudgets(
+      game.inhabited, game.economies, game.spatial, undefined, undefined, undefined, undefined, ratios
+    ).economies.find((economy) => economy.stateId === state.id)!;
+    expect(constrained.sectors!.find((sector) => sector.sector === "fossilEnergy")!.annualOutput)
+      .toBeLessThan(baseline.sectors!.find((sector) => sector.sector === "fossilEnergy")!.annualOutput);
+    expect(constrained.sectors!.find((sector) => sector.sector === "energy")!.annualOutput)
+      .toBe(baseline.sectors!.find((sector) => sector.sector === "energy")!.annualOutput);
+
+    const noExtraction = intensiveExtraction.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors!.map((sector) => sector.sector === "fossilEnergy"
+        ? { ...sector, development: 0 }
+        : sector)
+    }));
+    const unchanged = updateFossilFuelStocks(depleted, game.world, game.inhabited, noExtraction, game.spatial);
+    expect(unchanged.find((entry) => entry.cellId === target.cellId)!.fossilFuelStock)
+      .toBe(depleted.find((entry) => entry.cellId === target.cellId)!.fossilFuelStock);
+  });
 
   it("replenishes freshwater gradually and lets scarcity constrain agriculture", () => {
     const game = createNewSimulation("water-availability-test");
