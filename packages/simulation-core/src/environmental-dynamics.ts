@@ -69,7 +69,7 @@ export function updateEnvironmentalConditions(
     ));
     return {
       cellId: condition.cellId,
-      forestCover: Math.round(forestCover * 100) / 100
+      forestCover: Math.min(naturalPotential, Math.max(0, Math.round(forestCover * 100) / 100))
     };
   });
 }
