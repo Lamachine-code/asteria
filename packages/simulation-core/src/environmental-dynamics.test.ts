@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createNewSimulation } from "./simulation-runtime.js";
+import { closeMonthlyBudgets } from "./state-economy.js";
 import {
   getStateForestStockRatios,
   initializeEnvironmentalConditions,
@@ -30,6 +31,14 @@ describe("environmental dynamics", () => {
     expect(depleted.find((entry) => entry.cellId === target.cellId)!.forestCover).toBeLessThan(target.forestCover);
     const stockRatios = getStateForestStockRatios(depleted, game.inhabited, game.spatial);
     expect(stockRatios.get(state.id)).toBeLessThan(1);
+
+    const baselineEconomy = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const depletedEconomy = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial, stockRatios).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const baselineForestryOutput = baselineEconomy.sectors!.find((sector) => sector.sector === "forestry")!.annualOutput;
+    const depletedForestryOutput = depletedEconomy.sectors!.find((sector) => sector.sector === "forestry")!.annualOutput;
+    expect(depletedForestryOutput).toBeLessThan(baselineForestryOutput);
 
     const lowStock = initial.map((entry) => entry.cellId === target.cellId
       ? { ...entry, forestCover: entry.forestCover * 0.5 }
