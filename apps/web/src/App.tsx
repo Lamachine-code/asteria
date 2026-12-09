@@ -76,7 +76,8 @@ export default function App() {
   const selectedEconomy = game.economies.find((entry) => entry.stateId === selectedStateId);
   const selectedPoliticalClimate = game.politicalClimates.find((entry) => entry.stateId === selectedStateId);
   const selectedPoliticalGroups = game.politicalGroups.filter((entry) => entry.stateId === selectedStateId);
-  const selectedPoliticalParties = game.politicalParties.filter((entry) => entry.stateId === selectedStateId);\n  const selectedElectorate = game.electorates.find((entry) => entry.stateId === selectedStateId);
+  const selectedPoliticalParties = game.politicalParties.filter((entry) => entry.stateId === selectedStateId);
+  const selectedElectorate = game.electorates.find((entry) => entry.stateId === selectedStateId);
   const selectedElection = game.elections.find((entry) => entry.stateId === selectedStateId);
   const selectedGoverningSupport = selectedPoliticalParties.filter((entry) => entry.status === "governing").reduce((sum, entry) => sum + entry.support, 0);
   const settlements = inhabited.settlements.filter((entry) => entry.stateId === selectedStateId);
