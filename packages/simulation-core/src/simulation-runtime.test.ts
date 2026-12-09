@@ -79,6 +79,9 @@ describe("simulation runtime", () => {
     expect(afterMonth.environment.some((entry, index) =>
       entry.mineralStock < initial.environment[index]!.mineralStock
     )).toBe(true);
+    expect(afterMonth.environment.some((entry, index) =>
+      entry.waterAvailability !== initial.environment[index]!.waterAvailability
+    )).toBe(true);
     expect(afterMonth.journal.some((entry) => entry.category === "economy")).toBe(true);
     const afterYear = advanceSimulation(initial, 366);
     expect(afterYear.inhabited.totalPopulation).toBeGreaterThan(beforePopulation);
@@ -135,6 +138,7 @@ describe("simulation runtime", () => {
     for (const condition of restored.environment) {
       expect(condition.soilFertility).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.soilFertility);
       expect(condition.forestCover).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.forestCover);
+      expect(condition.waterAvailability).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.waterAvailability);
       expect(condition.mineralStock).toBe(initial.environment.find((entry) => entry.cellId === condition.cellId)?.mineralStock);
     }
   });
