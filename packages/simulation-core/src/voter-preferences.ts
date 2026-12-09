@@ -96,7 +96,11 @@ export function updateElectorates(
       const next = { ...bloc.underlyingPreferences };
       next.redistribution = round1(clamp(next.redistribution + shift, 0, 100));
       next.economicIntervention = round1(clamp(next.economicIntervention + shift * 0.7, 0, 100));
-      return { ...bloc, underlyingPreferences: next };
+      // Public estimates follow social change with a delay; they never reveal the hidden distribution.
+      const estimated = { ...bloc.estimatedPreferences };
+      estimated.redistribution = round1(clamp(estimated.redistribution + shift * 0.45, 0, 100));
+      estimated.economicIntervention = round1(clamp(estimated.economicIntervention + shift * 0.3, 0, 100));
+      return { ...bloc, underlyingPreferences: next, estimatedPreferences: estimated };
     });
     return { ...electorate, blocs, lastPreferenceShift: shift };
   });
