@@ -55,7 +55,7 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
   const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
   const potentialByCell = new Map(spatial?.resourcePotentials.map((entry) => [entry.cellId, entry.values]) ?? []);
   const areaByCell = new Map(spatial?.cells.map((entry) => [entry.cellId, entry.areaKm2]) ?? []);
-  const corridorsByState = new Map<string, NonNullable<SpatialWorld["movementCorridors"]>>();
+  const corridorsByState = new Map<string, Array<SpatialWorld["movementCorridors"][number]>>();
   for (const corridor of spatial?.movementCorridors ?? []) {
     const entries = corridorsByState.get(corridor.stateId) ?? [];
     entries.push(corridor);
