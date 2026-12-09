@@ -42,6 +42,36 @@ describe("state economy and population", () => {
     expect(economies.some((economy) => new Set(economy.sectors!.map((sector) => sector.capacity)).size > 1)).toBe(true);
   });
 
+  it("estimates domestic energy demand, production and trade exposure consistently", () => {
+    const world = generateWorld({ seed: "energy-account-test" });
+    const spatial = buildSpatialWorld(world, inhabited);
+    const economies = initializeStateEconomies(inhabited, spatial);
+
+    for (const economy of economies) {
+      const demand = Math.round(economy.annualGDP * 0.025);
+      const production = Math.round(economy.sectors!
+        .filter((sector) => sector.sector === "energy" || sector.sector === "fossilEnergy")
+        .reduce((sum, sector) => sum + sector.annualOutput, 0));
+      expect(economy.annualEnergyDemand).toBe(demand);
+      expect(economy.annualEnergyProduction).toBe(production);
+      expect(economy.energyImportRequirement).toBe(Math.max(0, demand - production));
+      expect(economy.energyExportPotential).toBe(Math.max(0, production - demand));
+      expect(economy.energyImportRequirement! * economy.energyExportPotential!).toBe(0);
+    }
+
+    const updated = closeMonthlyBudgets(inhabited, economies).economies;
+    for (const economy of updated) {
+      const demand = Math.round(economy.annualGDP * 0.025);
+      const production = Math.round(economy.sectors!
+        .filter((sector) => sector.sector === "energy" || sector.sector === "fossilEnergy")
+        .reduce((sum, sector) => sum + sector.annualOutput, 0));
+      expect(economy.annualEnergyDemand).toBe(demand);
+      expect(economy.annualEnergyProduction).toBe(production);
+      expect(economy.energyImportRequirement).toBe(Math.max(0, demand - production));
+      expect(economy.energyExportPotential).toBe(Math.max(0, production - demand));
+    }
+  });
+
   it("weights natural sector potential by the real area of territorial cells", () => {
     const world = generateWorld({ seed: "economy-test" });
     const spatial = buildSpatialWorld(world, inhabited);
