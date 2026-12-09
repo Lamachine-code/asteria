@@ -49,14 +49,26 @@ const roundMoney = (value: number) => Math.max(0, Math.round(value));
 /** Establishes a deterministic, deliberately abstract baseline economy for each state. */
 export function initializeStateEconomies(world: InhabitedWorld, spatial?: SpatialWorld): readonly StateEconomy[] {
   const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
+  const potentialByCell = new Map(spatial?.resourcePotentials.map((entry) => [entry.cellId, entry.values]) ?? []);
   return world.states.map((state) => {
     const gdpPerCapita = Math.round(random.range(2_800, 15_500));
     const taxRate = random.range(0.13, 0.25);
     const publicSpendingRate = random.range(0.15, 0.27);
     const annualGDP = state.population * gdpPerCapita;
     const monthlyExpenditure = annualGDP * publicSpendingRate / 12;
+    const ownedCells = state.sovereignCellIds.map((cellId) => potentialByCell.get(cellId)).filter((entry): entry is NonNullable<typeof entry> => entry !== undefined);
+    const average = (key: "food" | "timber" | "minerals" | "energy") => ownedCells.length > 0
+      ? ownedCells.reduce((sum, entry) => sum + entry[key], 0) / ownedCells.length
+      : 0;
+    const sectors: StateSectorAccount[] = [
+      { sector: "agriculture", capacity: Math.round(average("food") * 100), annualOutput: 0 },
+      { sector: "forestry", capacity: Math.round(average("timber") * 100), annualOutput: 0 },
+      { sector: "mining", capacity: Math.round(average("minerals") * 100), annualOutput: 0 },
+      { sector: "energy", capacity: Math.round(average("energy") * 100), annualOutput: 0 }
+    ].map((sector) => ({ ...sector, annualOutput: Math.round(annualGDP * 0.12 * sector.capacity / 100) }));
     return {
       stateId: state.id,
+      sectors,
       policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 0 },
       gdpPerCapita,
       annualGDP,
@@ -159,8 +171,12 @@ export function closeMonthlyBudgets(
       debt -= repayment;
       treasury += balance - repayment;
     }
+    const sectors = economy.sectors?.map((sector) => ({
+      ...sector,
+      annualOutput: Math.round(sector.annualOutput * (annualGDP / Math.max(1, economy.annualGDP)))
+    }));
     const next = {
-      ...economy, gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
+      ...economy, ...(sectors ? { sectors } : {}), gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
       lastMonthlyRevenue: revenue, lastMonthlyExpenditure: expenditure, lastMonthlyBalance: balance
     };
     budgetEvents.push({ stateId: economy.stateId, balance, treasury: next.treasury, debt: next.debt });
