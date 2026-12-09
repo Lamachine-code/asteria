@@ -3,9 +3,11 @@ import { createNewSimulation } from "./simulation-runtime.js";
 import { closeMonthlyBudgets } from "./state-economy.js";
 import {
   getStateForestStockRatios,
+  getStateMineralStockRatios,
   getStateSoilFertilityRatios,
   initializeEnvironmentalConditions,
   updateEnvironmentalConditions,
+  updateMineralStocks,
   updateSoilFertility
 } from "./environmental-dynamics.js";
 
@@ -106,6 +108,46 @@ describe("environmental dynamics", () => {
     }));
     const recovered = updateSoilFertility(lowFertility, game.world, game.inhabited, noAgriculture, game.spatial);
     expect(recovered.find((entry) => entry.cellId === target.cellId)!.soilFertility).toBeGreaterThan(50);
+  });
+
+
+  it("depletes finite mineral deposits and constrains mining output", () => {
+    const game = createNewSimulation("mineral-depletion-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const state = game.inhabited.states.find((candidate) =>
+      candidate.sovereignCellIds.some((cellId) =>
+        game.spatial.resourcePotentials.some((entry) => entry.cellId === cellId && entry.values.minerals > 0.2)
+      )
+    )!;
+    const target = initial.find((entry) =>
+      state.sovereignCellIds.includes(entry.cellId) && entry.mineralStock > 20
+    )!;
+    const intensiveMining = game.economies.map((economy) => economy.stateId === state.id
+      ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "mining"
+        ? { ...sector, development: 100 }
+        : sector) }
+      : economy);
+    const depleted = updateMineralStocks(initial, game.world, game.inhabited, intensiveMining, game.spatial);
+    expect(depleted.find((entry) => entry.cellId === target.cellId)!.mineralStock)
+      .toBeLessThan(target.mineralStock);
+    expect(depleted.every((entry) => entry.mineralStock >= 0 && entry.mineralStock <= 100)).toBe(true);
+
+    const stockRatios = getStateMineralStockRatios(depleted, game.inhabited, game.spatial);
+    expect(stockRatios.get(state.id)).toBeLessThan(1);
+    const baseline = closeMonthlyBudgets(game.inhabited, game.economies, game.spatial).economies
+      .find((economy) => economy.stateId === state.id)!;
+    const depletedEconomy = closeMonthlyBudgets(
+      game.inhabited, game.economies, game.spatial, undefined, undefined, stockRatios
+    ).economies.find((economy) => economy.stateId === state.id)!;
+    expect(depletedEconomy.sectors!.find((sector) => sector.sector === "mining")!.annualOutput)
+      .toBeLessThan(baseline.sectors!.find((sector) => sector.sector === "mining")!.annualOutput);
+
+    const depletedAgain = updateMineralStocks(depleted, game.world, game.inhabited,
+      game.economies.map((economy) => ({ ...economy, sectors: economy.sectors!.map((sector) =>
+        sector.sector === "mining" ? { ...sector, development: 0 } : sector
+      ) })), game.spatial);
+    expect(depletedAgain.find((entry) => entry.cellId === target.cellId)!.mineralStock)
+      .toBe(depleted.find((entry) => entry.cellId === target.cellId)!.mineralStock);
   });
 
   it("keeps soil fertility bounded and initializes non-land cells at zero", () => {
