@@ -1,6 +1,9 @@
 import { getPartyDoctrineProgram } from "./political-parties.js";
 import type { PoliticalParty, PartyProgram, PartyIdeology } from "./political-parties.js";
-import type { StateElectorate, VoterPreferences } from "./voter-preferences.js";
+import type { StateElectorate, VoterBloc, VoterPreferences } from "./voter-preferences.js";
+
+export type PublicVoterBloc = Omit<VoterBloc, "underlyingPreferences">;
+export type PublicStateElectorate = Omit<StateElectorate, "blocs"> & { readonly blocs: readonly PublicVoterBloc[] };
 
 export interface PartyProgramRevision {
   readonly partyId: string;
@@ -46,7 +49,7 @@ function programFromPreferences(preferences: VoterPreferences): PartyProgram {
   };
 }
 
-function partyElectorateProfile(party: PoliticalParty, electorate: StateElectorate): VoterPreferences {
+function partyElectorateProfile(party: PoliticalParty, electorate: PublicStateElectorate): VoterPreferences {
   const weights = electorate.blocs.map((bloc) =>
     bloc.populationShare * Math.max(0.1, bloc.turnoutPropensity / 65)
       * Math.exp(-ideologicalDistance(party.ideology, bloc.estimatedPreferences) / 32)
@@ -65,7 +68,7 @@ function partyElectorateProfile(party: PoliticalParty, electorate: StateElectora
  */
 export function updatePartyStrategies(
   parties: readonly PoliticalParty[],
-  electorates: readonly StateElectorate[],
+  electorates: readonly PublicStateElectorate[],
   day: number
 ): PartyStrategyUpdate {
   const electorateByState = new Map(electorates.map((entry) => [entry.stateId, entry]));
@@ -80,7 +83,7 @@ export function updatePartyStrategies(
     const flexibility = clamp(party.strategicFlexibility, 0, 100) / 100;
     const adaptationWeight = clamp(0.18 + flexibility * 0.32 + (party.support < 15 ? 0.06 : 0), 0.18, 0.55);
     const maxStep = 1.2 + flexibility * 3.2;
-    const keys = Object.keys(party.program) as (keyof PartyProgram);
+    const keys: readonly (keyof PartyProgram)[] = [\n      "publicSpending", "taxation", "socialProtection", "defense", "economicRegulation", "infrastructure"\n    ];
     const nextProgram = { ...party.program };
     let largestGap = 0;
 
