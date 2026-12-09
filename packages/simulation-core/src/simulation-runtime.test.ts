@@ -367,9 +367,17 @@ describe("simulation runtime", () => {
   it("migrates schema 10 saves and initializes adaptive party strategy metadata", () => {
     const initial = createNewSimulation("version-ten-migration-test");
     const legacyParties = initial.politicalParties.map(({ lastStrategyReviewDay: _reviewDay, lastProgramRevisionDay: _revisionDay, lastProgramRevisionReason: _reason, ...party }) => party);
+    const legacyState = JSON.parse(JSON.stringify(initial)) as Record<string, unknown>;
+    const legacyEconomies = legacyState.economies as Array<Record<string, unknown>>;
+    for (const economy of legacyEconomies) {
+      delete economy.annualEnergyDemand;
+      delete economy.annualEnergyProduction;
+      delete economy.energyImportRequirement;
+      delete economy.energyExportPotential;
+    }
     const legacy = {
       format: "asteria-save", schemaVersion: 10, savedAt: "2026-12-09T00:00:00.000Z",
-      state: { ...initial, schemaVersion: 10, engineVersion: "1.0.0", politicalParties: legacyParties }
+      state: { ...legacyState, schemaVersion: 10, engineVersion: "1.0.0", politicalParties: legacyParties }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(12);
@@ -377,6 +385,15 @@ describe("simulation runtime", () => {
     expect(restored.politicalParties.every((party) =>
       party.lastStrategyReviewDay === 0 && party.lastProgramRevisionDay === null && party.lastProgramRevisionReason === null
     )).toBe(true);
+    for (const economy of restored.economies) {
+      expect(economy.annualEnergyDemand).toBe(Math.round(economy.annualGDP * 0.025));
+      const production = Math.round(economy.sectors!
+        .filter((sector) => sector.sector === "energy" || sector.sector === "fossilEnergy")
+        .reduce((sum, sector) => sum + sector.annualOutput, 0));
+      expect(economy.annualEnergyProduction).toBe(production);
+      expect(economy.energyImportRequirement).toBe(Math.max(0, economy.annualEnergyDemand! - production));
+      expect(economy.energyExportPotential).toBe(Math.max(0, production - economy.annualEnergyDemand!));
+    }
   });
 
   it("validates speed and rejects malformed saves", () => {
