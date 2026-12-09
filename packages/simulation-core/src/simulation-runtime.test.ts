@@ -92,7 +92,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -132,7 +132,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
@@ -145,7 +145,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -157,7 +157,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -189,7 +189,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.governance).toEqual(generateStateGovernance(initial.inhabited));
   });
 
@@ -201,7 +201,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.politicalParties).toHaveLength(initial.inhabited.states.length * 3);
   });
 
@@ -231,13 +231,13 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 7, engineVersion: "0.7.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.elections).toHaveLength(initial.inhabited.states.length);
   });
 
   it("upgrades legacy party records with stable ideology and an initial programme", () => {
     const initial = createNewSimulation("party-platform-migration-test");
-    const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, ...party }) => party);
+    const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, lastStrategyReviewDay: _reviewDay, lastProgramRevisionDay: _revisionDay, lastProgramRevisionReason: _reason, ...party }) => party);
     const upgraded = normalizePoliticalParties(legacyParties as unknown as typeof initial.politicalParties);
     expect(upgraded).toHaveLength(initial.politicalParties.length);
     expect(upgraded.every((party) => party.ideology && party.program && party.strategicFlexibility >= 0)).toBe(true);
@@ -246,13 +246,13 @@ describe("simulation runtime", () => {
 
   it("migrates version 8 saves through party platforms to schema 10", () => {
     const initial = createNewSimulation("version-eight-migration-test");
-    const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, ...party }) => party);
+    const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, lastStrategyReviewDay: _reviewDay, lastProgramRevisionDay: _revisionDay, lastProgramRevisionReason: _reason, ...party }) => party);
     const legacy = {
       format: "asteria-save", schemaVersion: 8, savedAt: "2026-12-09T00:00:00.000Z",
       state: { ...initial, schemaVersion: 8, engineVersion: "0.8.0", politicalParties: legacyParties }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.politicalParties.every((party) => party.ideology && party.program)).toBe(true);
   });
 
@@ -264,9 +264,25 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 9, engineVersion: "0.9.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.electorates).toHaveLength(initial.inhabited.states.length);
     expect(restored.electorates.every((entry) => entry.blocs.length === 4)).toBe(true);
+  });
+
+
+  it("migrates schema 10 saves and initializes adaptive party strategy metadata", () => {
+    const initial = createNewSimulation("version-ten-migration-test");
+    const legacyParties = initial.politicalParties.map(({ lastStrategyReviewDay: _reviewDay, lastProgramRevisionDay: _revisionDay, lastProgramRevisionReason: _reason, ...party }) => party);
+    const legacy = {
+      format: "asteria-save", schemaVersion: 10, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...initial, schemaVersion: 10, engineVersion: "1.0.0", politicalParties: legacyParties }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(11);
+    expect(restored.engineVersion).toBe("1.1.0");
+    expect(restored.politicalParties.every((party) =>
+      party.lastStrategyReviewDay === 0 && party.lastProgramRevisionDay === null && party.lastProgramRevisionReason === null
+    )).toBe(true);
   });
 
   it("validates speed and rejects malformed saves", () => {
