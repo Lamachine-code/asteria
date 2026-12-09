@@ -8,7 +8,7 @@ import type { CellEnvironmentalCondition } from "./environmental-dynamics.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { buildSpatialWorld } from "./spatial-world.js";
 import type { SpatialWorld } from "./spatial-world.js";
-import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
+import { applyAnnualPopulationGrowth, calculateEnergyAccount, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
 import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
 import type { PlayerCharacter, PlayerPolicyAction } from "./player-agency.js";
@@ -390,7 +390,9 @@ export function parseSaveGame(serialized: string): SimulationState {
       if (!isRecord(entry)) return entry;
       const baseline = defaultEconomies.find((economy) => economy.stateId === entry.stateId);
       if (!Array.isArray(entry.sectors)) {
-        return { ...entry, sectors: baseline?.sectors ?? [] };
+        const sectors = baseline?.sectors ?? [];
+        const annualGDP = typeof entry.annualGDP === "number" ? entry.annualGDP : 0;
+        return { ...entry, sectors, ...calculateEnergyAccount(annualGDP, sectors) };
       }
       const annualGDP = typeof entry.annualGDP === "number" ? entry.annualGDP : 0;
       const sectors = entry.sectors.map((sector) => {
@@ -418,7 +420,11 @@ export function parseSaveGame(serialized: string): SimulationState {
           });
         }
       }
-      return { ...entry, sectors };
+      return {
+        ...entry,
+        sectors,
+        ...calculateEnergyAccount(annualGDP, sectors as StateEconomy["sectors"])
+      };
     })
     : defaultEconomies;
   const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(inhabited);
