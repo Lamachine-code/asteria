@@ -114,12 +114,22 @@ export function closeMonthlyBudgets(
     const population = populationByState.get(economy.stateId) ?? 0;
     const implementation = economy.policyImplementation;
     const infrastructure = Math.max(0, Math.min(100, implementation?.infrastructure ?? 0)) / 100;
-    const regulation = Math.max(0, Math.min(100, implementation?.economicRegulation ?? 0));
-    // Infrastructure lowers logistical friction; balanced regulation supports
-    // predictable investment. These are small monthly productivity gains,
-    // not instant GDP bonuses, and remain zero for legacy saves without policies.
-    const regulatoryQuality = 1 - Math.abs(regulation - 50) / 50;
-    const monthlyProductivityGrowth = infrastructure * 0.00018 + regulatoryQuality * 0.00008;
+    const stateSettlements = inhabited.settlements.filter((settlement) => settlement.stateId === economy.stateId);
+    const stateCorridors = spatial?.movementCorridors.filter((corridor) => corridor.stateId === economy.stateId) ?? [];
+    const meanCorridorAccessibility = stateCorridors.length > 0
+      ? stateCorridors.reduce((sum, corridor) => sum + corridor.accessibility, 0) / stateCorridors.length
+      : 0;
+    const corridorCoverage = stateSettlements.length > 1
+      ? Math.min(1, stateCorridors.length / (stateSettlements.length - 1))
+      : 0;
+    const geographicReadiness = spatial
+      ? 0.35 + 0.65 * (meanCorridorAccessibility * 0.65 + corridorCoverage * 0.35)
+      : 0.5;
+    const regulatoryExecution = Math.max(0, Math.min(100, implementation?.economicRegulation ?? 0)) / 100;
+    // Infrastructure returns depend on usable links between settlements;
+    // investment in isolated or rugged terrain has lower productivity effects.
+    const monthlyProductivityGrowth = infrastructure * 0.00018 * geographicReadiness
+      + regulatoryExecution * 0.00008;
     const gdpPerCapita = Math.round(economy.gdpPerCapita * (1 + monthlyProductivityGrowth) * 1_000_000) / 1_000_000;
     const annualGDP = population * gdpPerCapita;
     const revenue = Math.round(annualGDP * economy.taxRate / 12);
