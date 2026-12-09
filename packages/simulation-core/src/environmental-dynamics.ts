@@ -18,7 +18,7 @@ export function initializeEnvironmentalConditions(
   );
   return world.cells.map((cell) => ({
     cellId: cell.id,
-    forestCover: Math.round((timberByCell.get(cell.id) ?? 0) * 10_000) / 100
+    forestCover: (timberByCell.get(cell.id) ?? 0) * 100
   }));
 }
 
