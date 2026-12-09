@@ -256,7 +256,20 @@ describe("simulation runtime", () => {
     expect(restored.politicalParties.every((party) => party.ideology && party.program)).toBe(true);
   });
 
-  it("migrates schema 9 saves by initializing voter electorates", () => {\n    const initial = createNewSimulation("version-nine-migration-test");\n    const { electorates: _electorates, ...legacyState } = initial;\n    const legacy = {\n      format: "asteria-save", schemaVersion: 9, savedAt: "2026-12-09T00:00:00.000Z",\n      state: { ...legacyState, schemaVersion: 9, engineVersion: "0.9.0" }\n    };\n    const restored = parseSaveGame(JSON.stringify(legacy));\n    expect(restored.schemaVersion).toBe(10);\n    expect(restored.electorates).toHaveLength(initial.inhabited.states.length);\n    expect(restored.electorates.every((entry) => entry.blocs.length === 4)).toBe(true);\n  });\n\n  it("validates speed and rejects malformed saves", () => {
+  it("migrates schema 9 saves by initializing voter electorates", () => {
+    const initial = createNewSimulation("version-nine-migration-test");
+    const { electorates: _electorates, ...legacyState } = initial;
+    const legacy = {
+      format: "asteria-save", schemaVersion: 9, savedAt: "2026-12-09T00:00:00.000Z",
+      state: { ...legacyState, schemaVersion: 9, engineVersion: "0.9.0" }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(10);
+    expect(restored.electorates).toHaveLength(initial.inhabited.states.length);
+    expect(restored.electorates.every((entry) => entry.blocs.length === 4)).toBe(true);
+  });
+
+  it("validates speed and rejects malformed saves", () => {
     const initial = createNewSimulation("validation-test");
     expect(setSimulationSpeed(initial, 4).speed).toBe(4);
     expect(() => setSimulationSpeed(initial, 3 as 1)).toThrow();
