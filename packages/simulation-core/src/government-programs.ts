@@ -48,8 +48,8 @@ export function applyGovernmentPrograms(
     // different fiscal trajectories. Values 0..100 map to plausible shares of GDP.
     const targetTaxRate = 0.13 + weighted("taxation") / 100 * 0.12;
     const targetSpendingRate = 0.12 + weighted("publicSpending") / 100 * 0.20;
-    const taxRate = round4(clamp(moveToward(economy.taxRate, targetTaxRate, 0.0015), 0.13, 0.25));
-    const publicSpendingRate = round4(clamp(moveToward(economy.publicSpendingRate, targetSpendingRate, 0.0015), 0.12, 0.32));
+    const taxRate = round4(clamp(moveToward(economy.taxRate, targetTaxRate, 0.0014), 0.13, 0.25));
+    const publicSpendingRate = round4(clamp(moveToward(economy.publicSpendingRate, targetSpendingRate, 0.0014), 0.12, 0.32));
     if (taxRate === economy.taxRate && publicSpendingRate === economy.publicSpendingRate) return economy;
 
     changes.push({
