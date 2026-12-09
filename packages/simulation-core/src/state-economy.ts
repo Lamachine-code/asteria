@@ -59,7 +59,7 @@ export interface EconomyUpdate {
 const roundMoney = (value: number) => Math.max(0, Math.round(value));
 
 /** Energy is currently tracked as an economic-value proxy, not physical MWh. */
-function calculateEnergyAccount(annualGDP: number, sectors: readonly StateSectorAccount[] | undefined) {
+export function calculateEnergyAccount(annualGDP: number, sectors: readonly StateSectorAccount[] | undefined) {
   const annualEnergyDemand = roundMoney(annualGDP * 0.025);
   const annualEnergyProduction = roundMoney((sectors ?? [])
     .filter((sector) => sector.sector === "energy" || sector.sector === "fossilEnergy")
