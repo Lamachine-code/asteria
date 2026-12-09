@@ -74,6 +74,7 @@ describe("simulation runtime", () => {
     const beforeEconomies = initial.economies;
     const afterMonth = advanceSimulation(initial, 31);
     expect(afterMonth.economies).not.toEqual(beforeEconomies);
+    expect(afterMonth.environment).not.toEqual(initial.environment);
     expect(afterMonth.journal.some((entry) => entry.category === "economy")).toBe(true);
     const afterYear = advanceSimulation(initial, 366);
     expect(afterYear.inhabited.totalPopulation).toBeGreaterThan(beforePopulation);
@@ -120,7 +121,7 @@ describe("simulation runtime", () => {
 
   it("migrates version 1 saves by initializing economy data", () => {
     const initial = createNewSimulation("legacy-save-test");
-    const { economies: _economies, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
+    const { economies: _economies, environment: _environment, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 1, savedAt: "2026-01-01T00:00:00.000Z",
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
@@ -128,6 +129,7 @@ describe("simulation runtime", () => {
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(12);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
+    expect(restored.environment).toHaveLength(initial.world.cells.length);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
 
