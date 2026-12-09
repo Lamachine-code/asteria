@@ -32,6 +32,8 @@ describe("state economy and population", () => {
       for (const sector of economy.sectors!) {
         expect(sector.capacity).toBeGreaterThanOrEqual(0);
         expect(sector.capacity).toBeLessThanOrEqual(100);
+        expect(sector.development).toBeGreaterThanOrEqual(0);
+        expect(sector.development).toBeLessThanOrEqual(100);
         expect(sector.annualOutput).toBeGreaterThanOrEqual(0);
         expect(sector.estimatedWorkers).toBeGreaterThanOrEqual(0);
         expect(Number.isInteger(sector.estimatedWorkers)).toBe(true);
@@ -191,6 +193,49 @@ describe("state economy and population", () => {
       const agricultureAfter = after.sectors?.find((entry) => entry.sector === "agriculture")?.annualOutput ?? 0;
       if (miningBefore > 0 && agricultureBefore > 0) {
         expect((miningAfter / miningBefore)).toBeGreaterThanOrEqual(agricultureAfter / agricultureBefore);
+      }
+    }
+  });
+
+
+  it("separates natural potential from developed productive capacity", () => {
+    const world = generateWorld({ seed: "economy-test" });
+    const spatial = buildSpatialWorld(world, inhabited);
+    const base = initializeStateEconomies(inhabited, spatial);
+    const invested = closeMonthlyBudgets(inhabited, base.map((economy) => ({
+      ...economy,
+      policyImplementation: {
+        socialProtection: 0,
+        defense: 0,
+        economicRegulation: 100,
+        infrastructure: 100
+      }
+    })), spatial);
+    for (let index = 0; index < base.length; index += 1) {
+      for (const sector of base[index]!.sectors ?? []) {
+        const next = invested.economies[index]!.sectors?.find((entry) => entry.sector === sector.sector)!;
+        expect(next.capacity).toBe(sector.capacity);
+        expect(next.development).toBeGreaterThan(sector.development ?? 0);
+        expect(next.development).toBeLessThanOrEqual(100);
+        expect(next.annualOutput).toBeGreaterThan(sector.annualOutput);
+      }
+    }
+  });
+
+  it("preserves legacy sector output when development data is first inferred", () => {
+    const base = initializeStateEconomies(inhabited, buildSpatialWorld(
+      generateWorld({ seed: "economy-test" }), inhabited
+    ));
+    const legacy = base.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors?.map(({ development: _development, ...sector }) => sector)
+    }));
+    const updated = closeMonthlyBudgets(inhabited, legacy).economies;
+    for (let index = 0; index < legacy.length; index += 1) {
+      for (const sector of legacy[index]!.sectors ?? []) {
+        const next = updated[index]!.sectors?.find((entry) => entry.sector === sector.sector)!;
+        expect(next.annualOutput).toBe(sector.annualOutput);
+        expect(next.development).toBeGreaterThanOrEqual(0);
       }
     }
   });
