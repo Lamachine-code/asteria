@@ -3,6 +3,8 @@ import { generateStateGovernance } from "./state-governance.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
+import { initializeEnvironmentalConditions, updateEnvironmentalConditions } from "./environmental-dynamics.js";
+import type { CellEnvironmentalCondition } from "./environmental-dynamics.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { buildSpatialWorld } from "./spatial-world.js";
 import type { SpatialWorld } from "./spatial-world.js";
@@ -64,6 +66,7 @@ export interface SimulationState {
   readonly world: GeneratedWorld;
   readonly inhabited: InhabitedWorld;
   readonly spatial: SpatialWorld;
+  readonly environment: readonly CellEnvironmentalCondition[];
   readonly economies: readonly StateEconomy[];
   readonly player: PlayerCharacter;
   readonly politicalClimates: readonly StatePoliticalClimate[];
@@ -126,6 +129,7 @@ export function createNewSimulation(seed: string): SimulationState {
     world,
     inhabited,
     spatial,
+    environment: initializeEnvironmentalConditions(world, spatial),
     economies: initializeStateEconomies(inhabited, spatial),
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
@@ -207,6 +211,7 @@ export function advanceSimulation(
   let journal = [...state.journal];
   let inhabited = state.inhabited;
   let economies = state.economies;
+  let environment = state.environment ?? initializeEnvironmentalConditions(state.world, state.spatial);
   let player = state.player;
   let politicalClimates = state.politicalClimates;
   let politicalGroups = state.politicalGroups;
@@ -241,6 +246,7 @@ export function advanceSimulation(
             `${stateName} : l'exécution du volet ${policy.axis === "socialProtection" ? "protection sociale" : policy.axis === "defense" ? "défense" : policy.axis === "economicRegulation" ? "régulation économique" : "infrastructures"} progresse de ${policy.previous.toFixed(1)} à ${policy.current.toFixed(1)} / 100. Le rythme dépend des capacités institutionnelles et de la situation budgétaire.`));
         }
       }
+      environment = updateEnvironmentalConditions(environment, state.world, inhabited, economies, state.spatial);
       const budget = closeMonthlyBudgets(inhabited, economies, state.spatial);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
@@ -309,6 +315,7 @@ export function advanceSimulation(
     date: dateAtDay(day),
     inhabited,
     economies,
+    environment,
     player,
     politicalClimates,
     politicalGroups,
@@ -393,6 +400,9 @@ export function parseSaveGame(serialized: string): SimulationState {
   const migrated = {
     ...state,
     spatial,
+    environment: Array.isArray(state.environment)
+      ? state.environment as unknown as CellEnvironmentalCondition[]
+      : initializeEnvironmentalConditions(state.world as unknown as GeneratedWorld, spatial),
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
     economies: migratedEconomies,
