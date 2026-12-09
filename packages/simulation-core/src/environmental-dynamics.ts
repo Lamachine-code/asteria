@@ -85,7 +85,7 @@ export function getStateForestStockRatios(
     spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.timber * 100])
   );
   const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
-  return new Map(inhabited.states.map((state) => {
+  const ratios: Array<readonly [string, number]> = inhabited.states.map((state) => {
     let stockArea = 0;
     let potentialArea = 0;
     for (const cellId of state.sovereignCellIds) {
@@ -95,6 +95,7 @@ export function getStateForestStockRatios(
       stockArea += Math.min(potential, stockByCell.get(cellId) ?? 0) * area;
       potentialArea += potential * area;
     }
-    return [state.id, potentialArea > 0 ? stockArea / potentialArea : 1];
-  }));
+    return [state.id, potentialArea > 0 ? stockArea / potentialArea : 1] as const;
+  });
+  return new Map(ratios);
 }
