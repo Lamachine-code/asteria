@@ -1,6 +1,7 @@
 import { SeededRandom } from "./random.js";
 import type { InhabitedWorld, Settlement } from "./inhabited-world.js";
 import type { StateGovernance } from "./state-governance.js";
+import type { StateEconomy } from "./state-economy.js";
 
 export type MilitaryFormationType = "capital_guard" | "regional_command" | "border_force";
 
@@ -30,7 +31,8 @@ export interface MilitaryFormation {
  */
 export function generateMilitaryPresence(
   inhabited: InhabitedWorld,
-  governance: readonly StateGovernance[]
+  governance: readonly StateGovernance[],
+  economies: readonly StateEconomy[] = []
 ): readonly MilitaryPresence[] {
   if (governance.length !== inhabited.states.length
     || inhabited.states.some((state) => !governance.some((profile) => profile.stateId === state.id))) {
@@ -39,6 +41,7 @@ export function generateMilitaryPresence(
 
   const random = new SeededRandom(`${inhabited.sourceSeed}:military-v1`);
   const governanceByState = new Map(governance.map((profile) => [profile.stateId, profile]));
+  const economyByState = new Map(economies.map((economy) => [economy.stateId, economy]));
   const settlementsByState = new Map<string, Settlement[]>();
   for (const settlement of inhabited.settlements) {
     const entries = settlementsByState.get(settlement.stateId) ?? [];
@@ -52,6 +55,7 @@ export function generateMilitaryPresence(
     const capacity = armedForces?.capacity ?? 0.4;
     const legitimacy = armedForces?.legitimacy ?? 0.5;
     const autonomy = armedForces?.autonomy ?? 0.5;
+    const defenseExecution = Math.max(0, Math.min(1, (economyByState.get(state.id)?.policyImplementation?.defense ?? 0) / 100));
     const settlements = settlementsByState.get(state.id) ?? [];
     const capital = settlements.find((settlement) => settlement.id === state.capitalSettlementId);
     if (!capital) throw new Error(`State ${state.id} has no capital settlement`);
@@ -75,7 +79,7 @@ export function generateMilitaryPresence(
       personnel: Math.max(100, Math.round(totalPersonnel / locations.length
         * (0.85 + random.next() * 0.3))),
       readiness: Math.max(0, Math.min(1, 0.38 + capacity * 0.38
-        + legitimacy * 0.08 + (random.next() - 0.5) * 0.18))
+        + legitimacy * 0.08 + defenseExecution * 0.12 + (random.next() - 0.5) * 0.18))
     }));
 
     return {
@@ -83,7 +87,7 @@ export function generateMilitaryPresence(
       formations,
       totalPersonnel,
       reservePersonnel,
-      readiness: Math.max(0, Math.min(1, 0.35 + capacity * 0.4 + (random.next() - 0.5) * 0.16)),
+      readiness: Math.max(0, Math.min(1, 0.35 + capacity * 0.4 + defenseExecution * 0.12 + (random.next() - 0.5) * 0.16)),
       cohesion: Math.max(0, Math.min(1, 0.32 + legitimacy * 0.35 + autonomy * 0.2
         + (random.next() - 0.5) * 0.14))
     };
