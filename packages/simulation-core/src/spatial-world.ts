@@ -45,7 +45,7 @@ export interface SpatialWorld {
 
 const EARTH_RADIUS_KM = 6_371;
 const RESOURCE_TYPES: readonly ResourceType[] = [
-  "food", "freshwater", "timber", "minerals", "energy"
+  "food", "freshwater", "timber", "minerals", "energy", "fossilFuels"
 ];
 
 function clamp01(value: number): number {
