@@ -113,8 +113,10 @@ export function refreshElectionSystems(
 export function resolveDueElections(
   systems: readonly StateElectionSystem[],
   parties: readonly PoliticalParty[],
-  day: number
+  day: number,
+  electorates: readonly StateElectorate[] = []
 ): ElectionResolution {
+  const electionSupport = electorates.length ? calculateElectoralSupport(parties, electorates) : parties;
   const updatedSystems: StateElectionSystem[] = [];
   const updatedParties = [...electionSupport];
   const results: ElectionResult[] = [];
