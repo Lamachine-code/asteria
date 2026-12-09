@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { initializeElectionSystems, nextElectionDay, refreshElectionSystems, resolveDueElections } from "./elections.js";
+import { normalizePoliticalParties } from "./political-parties.js";
 import type { PoliticalParty } from "./political-parties.js";
 
-const parties: PoliticalParty[] = [
+const parties = normalizePoliticalParties([
   { id: "state-a", stateId: "state", name: "Parti A", family: "civic", status: "governing", support: 30, organization: 60, mobilization: 40 },
   { id: "state-b", stateId: "state", name: "Parti B", family: "economic", status: "opposition", support: 42, organization: 65, mobilization: 45 },
   { id: "state-c", stateId: "state", name: "Parti C", family: "territorial", status: "opposition", support: 28, organization: 55, mobilization: 50 }
