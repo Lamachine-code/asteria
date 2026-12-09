@@ -4,6 +4,8 @@ import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
+import { buildSpatialWorld } from "./spatial-world.js";
+import type { SpatialWorld } from "./spatial-world.js";
 import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
 import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
@@ -23,8 +25,8 @@ import { updatePartyStrategies } from "./party-strategy.js";
 import type { StateElectorate } from "./voter-preferences.js";
 import type { StateGovernance } from "./state-governance.js";
 
-export const SAVE_SCHEMA_VERSION = 11;
-export const SIMULATION_ENGINE_VERSION = "1.1.0";
+export const SAVE_SCHEMA_VERSION = 12;
+export const SIMULATION_ENGINE_VERSION = "1.2.0";
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const MAX_ADVANCE_DAYS = 36_500;
 const MAX_JOURNAL_ENTRIES = 500;
@@ -61,6 +63,7 @@ export interface SimulationState {
   readonly rngState: number;
   readonly world: GeneratedWorld;
   readonly inhabited: InhabitedWorld;
+  readonly spatial: SpatialWorld;
   readonly economies: readonly StateEconomy[];
   readonly player: PlayerCharacter;
   readonly politicalClimates: readonly StatePoliticalClimate[];
@@ -121,6 +124,7 @@ export function createNewSimulation(seed: string): SimulationState {
     rngState: random.getState(),
     world,
     inhabited,
+    spatial: buildSpatialWorld(world, inhabited),
     economies: initializeStateEconomies(inhabited),
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
@@ -236,7 +240,7 @@ export function advanceSimulation(
             `${stateName} : l'exécution du volet ${policy.axis === "socialProtection" ? "protection sociale" : policy.axis === "defense" ? "défense" : policy.axis === "economicRegulation" ? "régulation économique" : "infrastructures"} progresse de ${policy.previous.toFixed(1)} à ${policy.current.toFixed(1)} / 100. Le rythme dépend des capacités institutionnelles et de la situation budgétaire.`));
         }
       }
-      const budget = closeMonthlyBudgets(inhabited, economies);
+      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
@@ -335,13 +339,13 @@ export function parseSaveGame(serialized: string): SimulationState {
   if (!isRecord(parsed) || parsed.format !== "asteria-save") {
     throw new Error("Unrecognized Asteria save file");
   }
-  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== 9 && parsed.schemaVersion !== 10 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
+  if ((parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 && parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 && parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 && parsed.schemaVersion !== 9 && parsed.schemaVersion !== 10 && parsed.schemaVersion !== 11 && parsed.schemaVersion !== SAVE_SCHEMA_VERSION) || !isRecord(parsed.state)) {
     throw new Error("Unsupported save schema version");
   }
   const state = parsed.state;
   if (
-    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== 9 && state.schemaVersion !== 10 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
-    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== "0.9.0" && state.engineVersion !== "1.0.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
+    (state.schemaVersion !== 1 && state.schemaVersion !== 2 && state.schemaVersion !== 3 && state.schemaVersion !== 4 && state.schemaVersion !== 5 && state.schemaVersion !== 6 && state.schemaVersion !== 7 && state.schemaVersion !== 8 && state.schemaVersion !== 9 && state.schemaVersion !== 10 && state.schemaVersion !== 11 && state.schemaVersion !== SAVE_SCHEMA_VERSION) ||
+    (state.engineVersion !== "0.1.0" && state.engineVersion !== "0.2.0" && state.engineVersion !== "0.3.0" && state.engineVersion !== "0.4.0" && state.engineVersion !== "0.5.0" && state.engineVersion !== "0.6.0" && state.engineVersion !== "0.7.0" && state.engineVersion !== "0.8.0" && state.engineVersion !== "0.9.0" && state.engineVersion !== "1.0.0" && state.engineVersion !== "1.1.0" && state.engineVersion !== SIMULATION_ENGINE_VERSION) ||
     typeof state.seed !== "string" ||
     !Number.isInteger(state.day) || (state.day as number) < 0 ||
     typeof state.date !== "string" || Number.isNaN(Date.parse(state.date)) ||
@@ -361,6 +365,9 @@ export function parseSaveGame(serialized: string): SimulationState {
   const migratedParties = Array.isArray(state.politicalParties) ? normalizePoliticalParties(state.politicalParties as unknown as PoliticalParty[]) : initializePoliticalParties(state.inhabited as unknown as InhabitedWorld, migratedGovernance);
   const migrated = {
     ...state,
+    spatial: isRecord(state.spatial)
+      ? state.spatial as unknown as SpatialWorld
+      : buildSpatialWorld(state.world as unknown as GeneratedWorld, state.inhabited as unknown as InhabitedWorld),
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
     economies: Array.isArray(state.economies)
@@ -382,7 +389,7 @@ export function parseSaveGame(serialized: string): SimulationState {
     politicalParties: migratedParties,
     elections: Array.isArray(state.elections) ? state.elections : initializeElectionSystems(migratedGovernance, migratedParties)
   };
-  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.electorates) || !Array.isArray(migrated.governance) || !Array.isArray(migrated.politicalParties) || !Array.isArray(migrated.elections)) {
+  if (!Array.isArray(migrated.economies) || migrated.economies.length === 0 || !isRecord(migrated.player) || !isRecord(migrated.spatial) || !Array.isArray(migrated.politicalClimates) || !Array.isArray(migrated.politicalGroups) || !Array.isArray(migrated.electorates) || !Array.isArray(migrated.governance) || !Array.isArray(migrated.politicalParties) || !Array.isArray(migrated.elections)) {
     throw new Error("Save file is missing state economy data");
   }
   return migrated as unknown as SimulationState;
