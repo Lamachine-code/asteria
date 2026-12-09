@@ -29,6 +29,31 @@ describe("state economy and population", () => {
     }
   });
 
+  it("turns infrastructure and balanced regulation into gradual productivity gains", () => {
+    const base = initializeStateEconomies(inhabited);
+    const infrastructureOnly = base.map((economy) => ({
+      ...economy,
+      policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 100 }
+    }));
+    const balancedRegulationOnly = base.map((economy) => ({
+      ...economy,
+      policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 50, infrastructure: 0 }
+    }));
+    const baselineResult = closeMonthlyBudgets(inhabited, base);
+    const infrastructureResult = closeMonthlyBudgets(inhabited, infrastructureOnly);
+    const regulationResult = closeMonthlyBudgets(inhabited, balancedRegulationOnly);
+
+    for (let index = 0; index < base.length; index += 1) {
+      const baseline = baselineResult.economies[index]!;
+      const infrastructure = infrastructureResult.economies[index]!;
+      const regulation = regulationResult.economies[index]!;
+      expect(infrastructure.gdpPerCapita).toBeGreaterThan(baseline.gdpPerCapita);
+      expect(regulation.gdpPerCapita).toBeGreaterThan(baseline.gdpPerCapita);
+      expect(infrastructure.gdpPerCapita / base[index]!.gdpPerCapita).toBeLessThan(1.001);
+      expect(regulation.gdpPerCapita / base[index]!.gdpPerCapita).toBeLessThan(1.001);
+    }
+  });
+
   it("closes monthly budgets and records deficits or surpluses", () => {
     const economies = initializeStateEconomies(inhabited);
     const result = closeMonthlyBudgets(inhabited, economies);
