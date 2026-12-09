@@ -19,6 +19,25 @@ describe("state economy and population", () => {
     }
   });
 
+  it("derives distinct productive sector accounts from each state's territory", () => {
+    const world = generateWorld({ seed: "economy-test" });
+    const spatial = buildSpatialWorld(world, inhabited);
+    const economies = initializeStateEconomies(inhabited, spatial);
+    expect(economies).toHaveLength(inhabited.states.length);
+    for (const economy of economies) {
+      expect(economy.sectors).toHaveLength(4);
+      expect(economy.sectors!.map((sector) => sector.sector).sort()).toEqual([
+        "agriculture", "energy", "forestry", "mining"
+      ]);
+      for (const sector of economy.sectors!) {
+        expect(sector.capacity).toBeGreaterThanOrEqual(0);
+        expect(sector.capacity).toBeLessThanOrEqual(100);
+        expect(sector.annualOutput).toBeGreaterThanOrEqual(0);
+      }
+    }
+    expect(economies.some((economy) => new Set(economy.sectors!.map((sector) => sector.capacity)).size > 1)).toBe(true);
+  });
+
   it("grows populations annually without losing people to rounding", () => {
     const economies = initializeStateEconomies(inhabited);
     const result = applyAnnualPopulationGrowth(inhabited, economies);
