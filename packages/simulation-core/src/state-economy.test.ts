@@ -25,9 +25,9 @@ describe("state economy and population", () => {
     const economies = initializeStateEconomies(inhabited, spatial);
     expect(economies).toHaveLength(inhabited.states.length);
     for (const economy of economies) {
-      expect(economy.sectors).toHaveLength(4);
+      expect(economy.sectors).toHaveLength(5);
       expect(economy.sectors!.map((sector) => sector.sector).sort()).toEqual([
-        "agriculture", "energy", "forestry", "mining"
+        "agriculture", "energy", "forestry", "fossilEnergy", "mining"
       ]);
       for (const sector of economy.sectors!) {
         expect(sector.capacity).toBeGreaterThanOrEqual(0);
@@ -143,7 +143,8 @@ describe("state economy and population", () => {
             agriculture: 24_000,
             forestry: 31_000,
             mining: 58_000,
-            energy: 72_000
+            energy: 72_000,
+            fossilEnergy: 76_000
           }[sector.sector])
         ));
       }
@@ -157,7 +158,8 @@ describe("state economy and population", () => {
             agriculture: 24_000,
             forestry: 31_000,
             mining: 58_000,
-            energy: 72_000
+            energy: 72_000,
+            fossilEnergy: 76_000
           }[sector.sector])
         ));
       }
