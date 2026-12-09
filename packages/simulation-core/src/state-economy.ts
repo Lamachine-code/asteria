@@ -35,6 +35,15 @@ export interface StateEconomy {
   readonly energyImportRequirement?: number;
   /** Domestic output above demand, potentially available for export. */
   readonly energyExportPotential?: number;
+  /** Energy received from neighbouring states, in the same abstract value proxy. */
+  readonly annualEnergyImports?: number;
+  /** Energy delivered to neighbouring states, in the same abstract value proxy. */
+  readonly annualEnergyExports?: number;
+  /** Demand still unmet after cross-border exchanges. */
+  readonly unmetEnergyDemand?: number;
+  /** Share of domestic demand covered by imports, 0..1. */
+  readonly energyImportDependency?: number;
+  readonly energyTradePartners?: number;
   /** Actual execution of non-fiscal government commitments, 0..100. */
   readonly policyImplementation?: PolicyImplementationLevels;
   readonly gdpPerCapita: number;
@@ -231,7 +240,7 @@ export function closeMonthlyBudgets(
     // investment in isolated or rugged terrain has lower productivity effects.
     const energyAccount = calculateEnergyAccount(economy.annualGDP, economy.sectors);
     const energyShortfallRatio = energyAccount.annualEnergyDemand > 0
-      ? energyAccount.energyImportRequirement / energyAccount.annualEnergyDemand
+      ? (economy.unmetEnergyDemand ?? energyAccount.energyImportRequirement) / energyAccount.annualEnergyDemand
       : 0;
     // Persistent energy shortages constrain productive activity; the penalty
     // is deliberately gradual and smaller than the maximum infrastructure return.
