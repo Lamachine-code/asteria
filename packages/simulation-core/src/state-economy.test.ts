@@ -43,7 +43,7 @@ describe("state economy and population", () => {
   });
 
   it("estimates domestic energy demand, production and trade exposure consistently", () => {
-    const world = generateWorld({ seed: "energy-account-test" });
+    const world = generateWorld({ seed: "economy-test" });
     const spatial = buildSpatialWorld(world, inhabited);
     const economies = initializeStateEconomies(inhabited, spatial);
 
@@ -74,7 +74,7 @@ describe("state economy and population", () => {
 
   it("reduces productivity gradually when domestic energy supply cannot meet demand", () => {
     const base = initializeStateEconomies(inhabited, buildSpatialWorld(
-      generateWorld({ seed: "energy-shortage-test" }), inhabited
+      generateWorld({ seed: "economy-test" }), inhabited
     ));
     const energyConstrained = base.map((economy) => ({
       ...economy,
