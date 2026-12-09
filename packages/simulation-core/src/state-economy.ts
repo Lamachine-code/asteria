@@ -17,6 +17,8 @@ export interface StateSectorAccount {
   readonly capacity: number;
   /** Annual output proxy in credits; not a market price or physical quantity. */
   readonly annualOutput: number;
+  /** Estimated direct workers required by this sector; excludes indirect and service jobs. */
+  readonly estimatedWorkers?: number;
 }
 
 export interface StateEconomy {
@@ -66,10 +68,20 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       { sector: "mining", capacity: Math.round(average("minerals") * 100) },
       { sector: "energy", capacity: Math.round(average("energy") * 100) }
     ];
-    const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => ({
-      ...sector,
-      annualOutput: Math.round(annualGDP * 0.12 * sector.capacity / 100)
-    }));
+    const outputPerWorker: Record<EconomicSectorId, number> = {
+      agriculture: 24_000,
+      forestry: 31_000,
+      mining: 58_000,
+      energy: 72_000
+    };
+    const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => {
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100);
+      return {
+        ...sector,
+        annualOutput,
+        estimatedWorkers: Math.round(annualOutput / outputPerWorker[sector.sector])
+      };
+    });
     return {
       stateId: state.id,
       sectors,
@@ -182,6 +194,12 @@ export function closeMonthlyBudgets(
       mining: { infrastructure: 0.45, regulation: 0.40 },
       energy: { infrastructure: 0.50, regulation: 0.30 }
     };
+    const outputPerWorker: Record<EconomicSectorId, number> = {
+      agriculture: 24_000,
+      forestry: 31_000,
+      mining: 58_000,
+      energy: 72_000
+    };
     const sectors = economy.sectors?.map((sector) => {
       const sensitivity = sectorSensitivity[sector.sector];
       // Sector output responds to the policies that actually reach the economy.
@@ -189,13 +207,17 @@ export function closeMonthlyBudgets(
       // for capital-intensive extraction and energy networks.
       const sectorGrowth = infrastructureExecution * sensitivity.infrastructure * 0.0005
         + regulatoryExecution * sensitivity.regulation * 0.00025;
+      const annualOutput = Math.round(
+        sector.annualOutput
+        * (annualGDP / Math.max(1, economy.annualGDP))
+        * (1 + sectorGrowth)
+      );
       return {
         ...sector,
-        annualOutput: Math.round(
-          sector.annualOutput
-          * (annualGDP / Math.max(1, economy.annualGDP))
-          * (1 + sectorGrowth)
-        )
+        annualOutput,
+        ...(sector.estimatedWorkers !== undefined
+          ? { estimatedWorkers: Math.round(annualOutput / outputPerWorker[sector.sector]) }
+          : {})
       };
     });
     const next = {
