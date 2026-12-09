@@ -65,10 +65,10 @@ export default function App() {
     const governance = game.governance;
     return {
       world, inhabited, governance,
-      military: generateMilitaryPresence(inhabited, governance),
+      military: generateMilitaryPresence(inhabited, governance, game.economies),
       cultures: generateCulturalWorld(inhabited, world.config.width)
     };
-  }, [game.world, game.inhabited, game.governance]);
+  }, [game.world, game.inhabited, game.governance, game.economies]);
   const [selectedStateId, setSelectedStateId] = useState<string | null>(simulation.inhabited.states[0]?.id ?? null);
   const [mapMode, setMapMode] = useState<"politique" | "relief">("politique");
   const [activeTab, setActiveTab] = useState<"overview" | "institutions" | "society" | "politics" | "defense" | "economy" | "journal">("overview");
