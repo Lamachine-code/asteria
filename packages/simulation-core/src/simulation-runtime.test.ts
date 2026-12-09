@@ -244,7 +244,7 @@ describe("simulation runtime", () => {
     expect(upgraded.map((party) => party.ideology)).toEqual(initial.politicalParties.map((party) => party.ideology));
   });
 
-  it("migrates version 8 saves to party platform schema 9", () => {
+  it("migrates version 8 saves through party platforms to schema 10", () => {
     const initial = createNewSimulation("version-eight-migration-test");
     const legacyParties = initial.politicalParties.map(({ ideology: _ideology, program: _program, strategicFlexibility: _flexibility, programRevision: _revision, ...party }) => party);
     const legacy = {
