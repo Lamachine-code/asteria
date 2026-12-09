@@ -7,7 +7,7 @@ const parties = normalizePoliticalParties([
   { id: "state-a", stateId: "state", name: "Parti A", family: "civic", status: "governing", support: 30, organization: 60, mobilization: 40 },
   { id: "state-b", stateId: "state", name: "Parti B", family: "economic", status: "opposition", support: 42, organization: 65, mobilization: 45 },
   { id: "state-c", stateId: "state", name: "Parti C", family: "territorial", status: "opposition", support: 28, organization: 55, mobilization: 50 }
-];
+] as unknown as PoliticalParty[]);
 
 describe("election systems", () => {
   it("uses a four-year calendar with leap years accounted for", () => {
