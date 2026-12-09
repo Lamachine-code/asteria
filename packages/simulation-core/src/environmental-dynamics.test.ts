@@ -165,7 +165,17 @@ describe("environmental dynamics", () => {
     )!;
     const target = initial.find((entry) =>
       state.sovereignCellIds.includes(entry.cellId) && entry.waterAvailability > 20
+      && (game.spatial.resourcePotentials.find((potential) => potential.cellId === entry.cellId)?.values.food ?? 0) > 0.1
     )!;
+    const highAgriculturalDemand = game.economies.map((economy) => economy.stateId === state.id
+      ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "agriculture"
+        ? { ...sector, development: 100 }
+        : sector) }
+      : economy);
+    const baselineUse = updateWaterAvailability(initial, game.world, game.inhabited, game.economies, game.spatial);
+    const intensiveUse = updateWaterAvailability(initial, game.world, game.inhabited, highAgriculturalDemand, game.spatial);
+    expect(intensiveUse.find((entry) => entry.cellId === target.cellId)!.waterAvailability)
+      .toBeLessThan(baselineUse.find((entry) => entry.cellId === target.cellId)!.waterAvailability);
     const dryConditions = initial.map((entry) => entry.cellId === target.cellId
       ? { ...entry, waterAvailability: entry.waterAvailability * 0.45 }
       : entry);
