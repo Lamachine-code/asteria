@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createNewSimulation } from "./simulation-runtime.js";
 import {
+  getStateForestStockRatios,
   initializeEnvironmentalConditions,
   updateEnvironmentalConditions
 } from "./environmental-dynamics.js";
@@ -27,6 +28,8 @@ describe("environmental dynamics", () => {
       : economy);
     const depleted = updateEnvironmentalConditions(initial, game.world, game.inhabited, economies, game.spatial);
     expect(depleted.find((entry) => entry.cellId === target.cellId)!.forestCover).toBeLessThan(target.forestCover);
+    const stockRatios = getStateForestStockRatios(depleted, game.inhabited, game.spatial);
+    expect(stockRatios.get(state.id)).toBeLessThan(1);
 
     const lowStock = initial.map((entry) => entry.cellId === target.cellId
       ? { ...entry, forestCover: entry.forestCover * 0.5 }
