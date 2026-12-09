@@ -15,6 +15,8 @@ export interface StateSectorAccount {
   readonly sector: EconomicSectorId;
   /** Relative natural resource potential of the state's territory, area-weighted and normalized to 0..100. */
   readonly capacity: number;
+  /** Share of natural potential currently developed for production, 0..100. Optional in legacy saves. */
+  readonly development?: number;
   /** Annual output proxy in credits; not a market price or physical quantity. */
   readonly annualOutput: number;
   /** Estimated direct workers required by this sector; excludes indirect and service jobs. */
@@ -53,6 +55,12 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
   const random = new SeededRandom(`${world.sourceSeed}:economy-v1`);
   const potentialByCell = new Map(spatial?.resourcePotentials.map((entry) => [entry.cellId, entry.values]) ?? []);
   const areaByCell = new Map(spatial?.cells.map((entry) => [entry.cellId, entry.areaKm2]) ?? []);
+  const corridorsByState = new Map<string, NonNullable<SpatialWorld["movementCorridors"]>>();
+  for (const corridor of spatial?.movementCorridors ?? []) {
+    const entries = corridorsByState.get(corridor.stateId) ?? [];
+    entries.push(corridor);
+    corridorsByState.set(corridor.stateId, entries);
+  }
   return world.states.map((state) => {
     const gdpPerCapita = Math.round(random.range(2_800, 15_500));
     const taxRate = random.range(0.13, 0.25);
@@ -70,11 +78,21 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
         ? ownedCells.reduce((sum, entry) => sum + entry.values[key] * entry.area, 0) / totalArea
         : 0;
     };
-    const sectorPotentials: { sector: EconomicSectorId; capacity: number }[] = [
-      { sector: "agriculture", capacity: Math.round(average("food") * 100) },
-      { sector: "forestry", capacity: Math.round(average("timber") * 100) },
-      { sector: "mining", capacity: Math.round(average("minerals") * 100) },
-      { sector: "energy", capacity: Math.round(average("energy") * 100) }
+    const corridors = corridorsByState.get(state.id) ?? [];
+    const meanAccessibility = corridors.length > 0
+      ? corridors.reduce((sum, corridor) => sum + corridor.accessibility, 0) / corridors.length
+      : 0;
+    const corridorCoverage = state.sovereignCellIds.length > 1
+      ? Math.min(1, corridors.length / Math.max(1, state.sovereignCellIds.length / 12))
+      : 0;
+    const infrastructureReadiness = spatial
+      ? 0.35 + 0.65 * (meanAccessibility * 0.65 + corridorCoverage * 0.35)
+      : 0.35;
+    const sectorPotentials: { sector: EconomicSectorId; capacity: number; development: number }[] = [
+      { sector: "agriculture", capacity: Math.round(average("food") * 100), development: 22 + infrastructureReadiness * 20 },
+      { sector: "forestry", capacity: Math.round(average("timber") * 100), development: 16 + infrastructureReadiness * 14 },
+      { sector: "mining", capacity: Math.round(average("minerals") * 100), development: 12 + infrastructureReadiness * 12 },
+      { sector: "energy", capacity: Math.round(average("energy") * 100), development: 14 + infrastructureReadiness * 16 }
     ];
     const outputPerWorker: Record<EconomicSectorId, number> = {
       agriculture: 24_000,
@@ -83,9 +101,10 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       energy: 72_000
     };
     const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => {
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100);
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * sector.development / 100);
       return {
         ...sector,
+        development: Math.round(sector.development),
         annualOutput,
         estimatedWorkers: Math.round(annualOutput / outputPerWorker[sector.sector])
       };
@@ -210,18 +229,22 @@ export function closeMonthlyBudgets(
     };
     const sectors = economy.sectors?.map((sector) => {
       const sensitivity = sectorSensitivity[sector.sector];
-      // Sector output responds to the policies that actually reach the economy.
-      // Logistics matter most for land-based production; regulation matters more
-      // for capital-intensive extraction and energy networks.
-      const sectorGrowth = infrastructureExecution * sensitivity.infrastructure * 0.0005
-        + regulatoryExecution * sensitivity.regulation * 0.00025;
-      const annualOutput = Math.round(
-        sector.annualOutput
-        * (annualGDP / Math.max(1, economy.annualGDP))
-        * (1 + sectorGrowth)
-      );
+      // Legacy saves did not store development. Infer it from their previous
+      // output so the first update does not cause a discontinuous production drop.
+      const naturalOutput = economy.annualGDP * 0.12 * sector.capacity / 100;
+      const inferredDevelopment = naturalOutput > 0
+        ? Math.max(0, Math.min(100, sector.annualOutput / naturalOutput * 100))
+        : 0;
+      const currentDevelopment = sector.development ?? inferredDevelopment;
+      // Infrastructure unlocks natural potential gradually; regulation helps
+      // sectors that depend more on permits, extraction standards and networks.
+      const developmentGain = infrastructureExecution * sensitivity.infrastructure * 0.08
+        + regulatoryExecution * sensitivity.regulation * 0.04;
+      const development = Math.max(0, Math.min(100, currentDevelopment + developmentGain));
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100);
       return {
         ...sector,
+        development: Math.round(development * 100) / 100,
         annualOutput,
         ...(sector.estimatedWorkers !== undefined
           ? { estimatedWorkers: Math.round(annualOutput / outputPerWorker[sector.sector]) }
