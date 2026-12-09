@@ -9,6 +9,8 @@ export interface CellEnvironmentalCondition {
   readonly forestCover: number;
   /** Current soil fertility relative to a healthy baseline, 0..100. */
   readonly soilFertility: number;
+  /** Available freshwater relative to the local renewable potential, 0..100. */
+  readonly waterAvailability: number;
   /** Remaining mineral deposits relative to the initial geological stock, 0..100. */
   readonly mineralStock: number;
 }
@@ -27,6 +29,7 @@ export function initializeEnvironmentalConditions(
     cellId: cell.id,
     forestCover: (timberByCell.get(cell.id) ?? 0) * 100,
     soilFertility: cell.biome === "ocean" || cell.biome === "ice" ? 0 : 100,
+    waterAvailability: (spatial.resourcePotentials.find((entry) => entry.cellId === cell.id)?.values.freshwater ?? 0) * 100,
     mineralStock: (mineralsByCell.get(cell.id) ?? 0) * 100
   }));
 }
@@ -180,6 +183,93 @@ export function getStateSoilFertilityRatios(
   return new Map(ratios);
 }
 
+
+
+/**
+ * Freshwater availability is a renewable local index, not a measured water
+ * volume. Moisture replenishes it; population and irrigated agriculture create
+ * gradual pressure. The index is bounded by local geographic potential.
+ */
+export function updateWaterAvailability(
+  conditions: readonly CellEnvironmentalCondition[],
+  world: GeneratedWorld,
+  inhabited: InhabitedWorld,
+  economies: readonly StateEconomy[],
+  spatial: SpatialWorld
+): readonly CellEnvironmentalCondition[] {
+  const ownerByCell = new Map<number, string>();
+  for (const state of inhabited.states) {
+    for (const cellId of state.sovereignCellIds) ownerByCell.set(cellId, state.id);
+  }
+  const populationDensityByState = new Map<string, number>();
+  for (const state of inhabited.states) {
+    const area = state.sovereignCellIds.reduce((sum, cellId) =>
+      sum + (spatial.cells.find((entry) => entry.cellId === cellId)?.areaKm2 ?? 0), 0);
+    populationDensityByState.set(state.id, area > 0 ? state.population / area : 0);
+  }
+  const agricultureByState = new Map<string, number>();
+  for (const economy of economies) {
+    const agriculture = economy.sectors?.find((sector) => sector.sector === "agriculture");
+    agricultureByState.set(economy.stateId, Math.max(0, Math.min(100, agriculture?.development ?? 0)) / 100);
+  }
+  const cellsById = new Map(world.cells.map((cell) => [cell.id, cell]));
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.freshwater * 100])
+  );
+  const foodPotentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.food])
+  );
+
+  return conditions.map((condition) => {
+    const cell = cellsById.get(condition.cellId);
+    const potential = potentialByCell.get(condition.cellId) ?? 0;
+    if (!cell || cell.biome === "ocean" || cell.biome === "ice" || potential <= 0) {
+      return { ...condition, waterAvailability: 0 };
+    }
+    const owner = ownerByCell.get(condition.cellId);
+    const density = owner ? populationDensityByState.get(owner) ?? 0 : 0;
+    const populationPressure = Math.max(0, Math.min(1, density / 200));
+    const agriculture = owner ? agricultureByState.get(owner) ?? 0 : 0;
+    const foodSuitability = foodPotentialByCell.get(condition.cellId) ?? 0;
+    const climateRecharge = Math.max(0.25, Math.min(1.25, 0.3 + cell.moisture * 0.95));
+    const recharge = (potential - condition.waterAvailability) * 0.015 * climateRecharge;
+    const pressure = 0.00015 + populationPressure * 0.0005
+      + agriculture * foodSuitability * 0.0012;
+    const availability = Math.max(0, Math.min(potential,
+      condition.waterAvailability + recharge - condition.waterAvailability * pressure
+    ));
+    return {
+      ...condition,
+      waterAvailability: Math.round(availability * 100) / 100
+    };
+  });
+}
+
+/** Area-weighted freshwater availability relative to each state's natural potential. */
+export function getStateWaterAvailabilityRatios(
+  conditions: readonly CellEnvironmentalCondition[],
+  inhabited: InhabitedWorld,
+  spatial: SpatialWorld
+): ReadonlyMap<string, number> {
+  const availabilityByCell = new Map(conditions.map((entry) => [entry.cellId, entry.waterAvailability]));
+  const potentialByCell = new Map(
+    spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.freshwater * 100])
+  );
+  const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  const ratios = inhabited.states.map((state) => {
+    let availableArea = 0;
+    let potentialArea = 0;
+    for (const cellId of state.sovereignCellIds) {
+      const potential = potentialByCell.get(cellId) ?? 0;
+      const area = areaByCell.get(cellId) ?? 0;
+      if (potential <= 0 || area <= 0) continue;
+      availableArea += Math.max(0, Math.min(potential, availabilityByCell.get(cellId) ?? 0)) * area;
+      potentialArea += potential * area;
+    }
+    return [state.id, potentialArea > 0 ? availableArea / potentialArea : 1] as const;
+  });
+  return new Map(ratios);
+}
 
 /**
  * Mineral deposits are finite stocks. This is an abstract relative stock, not
