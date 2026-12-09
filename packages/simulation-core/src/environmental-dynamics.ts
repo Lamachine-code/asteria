@@ -125,10 +125,10 @@ export function updateSoilFertility(
     agricultureByState.set(economy.stateId, Math.max(0, Math.min(100, agriculture?.development ?? 0)) / 100);
   }
   const cellsById = new Map(world.cells.map((cell) => [cell.id, cell]));
-  const landCellIds = new Set(spatial.resourcePotentials.map((entry) => entry.cellId));
+  const foodPotentialByCell = new Map(spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.food]));
   return conditions.map((condition) => {
     const cell = cellsById.get(condition.cellId);
-    if (!cell || !landCellIds.has(condition.cellId) || cell.biome === "ice") {
+    if (!cell || !foodPotentialByCell.has(condition.cellId) || cell.biome === "ice") {
       return { ...condition, soilFertility: 0 };
     }
     const owner = ownerByCell.get(condition.cellId);
@@ -136,7 +136,8 @@ export function updateSoilFertility(
     const climateFactor = Math.max(0.2, Math.min(1.2,
       0.35 + cell.moisture * 0.65 + (1 - Math.abs(cell.temperature - 0.55)) * 0.2
     ));
-    const degradation = development * 0.055;
+    const localAgriculturalSuitability = foodPotentialByCell.get(condition.cellId) ?? 0;
+    const degradation = development * localAgriculturalSuitability * 0.055;
     const recovery = (100 - condition.soilFertility) * 0.003 * climateFactor;
     const soilFertility = Math.max(0, Math.min(100,
       condition.soilFertility - degradation + recovery
@@ -156,17 +157,19 @@ export function getStateSoilFertilityRatios(
 ): ReadonlyMap<string, number> {
   const fertilityByCell = new Map(conditions.map((entry) => [entry.cellId, entry.soilFertility]));
   const areaByCell = new Map(spatial.cells.map((entry) => [entry.cellId, entry.areaKm2]));
+  const foodPotentialByCell = new Map(spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.food]));
   const ratios: Array<readonly [string, number]> = inhabited.states.map((state) => {
     let fertilityArea = 0;
-    let landArea = 0;
+    let suitableArea = 0;
     for (const cellId of state.sovereignCellIds) {
-      if (!spatial.resourcePotentials.some((entry) => entry.cellId === cellId)) continue;
+      const suitability = foodPotentialByCell.get(cellId) ?? 0;
       const area = areaByCell.get(cellId) ?? 0;
-      if (area <= 0) continue;
-      fertilityArea += Math.max(0, Math.min(100, fertilityByCell.get(cellId) ?? 0)) / 100 * area;
-      landArea += area;
+      const weightedArea = area * suitability;
+      if (weightedArea <= 0) continue;
+      fertilityArea += Math.max(0, Math.min(100, fertilityByCell.get(cellId) ?? 0)) / 100 * weightedArea;
+      suitableArea += weightedArea;
     }
-    return [state.id, landArea > 0 ? fertilityArea / landArea : 1] as const;
+    return [state.id, suitableArea > 0 ? fertilityArea / suitableArea : 1] as const;
   });
   return new Map(ratios);
 }
