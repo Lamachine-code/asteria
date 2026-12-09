@@ -3,7 +3,7 @@ import { generateStateGovernance } from "./state-governance.js";
 import { generateWorld } from "./world-generator.js";
 import { populateWorld } from "./inhabited-world.js";
 import type { GeneratedWorld } from "./world.js";
-import { getStateForestStockRatios, getStateSoilFertilityRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions, updateSoilFertility } from "./environmental-dynamics.js";
+import { getStateForestStockRatios, getStateMineralStockRatios, getStateSoilFertilityRatios, initializeEnvironmentalConditions, updateEnvironmentalConditions, updateMineralStocks, updateSoilFertility } from "./environmental-dynamics.js";
 import type { CellEnvironmentalCondition } from "./environmental-dynamics.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import { buildSpatialWorld } from "./spatial-world.js";
@@ -248,9 +248,11 @@ export function advanceSimulation(
       }
       environment = updateEnvironmentalConditions(environment, state.world, inhabited, economies, state.spatial);
       environment = updateSoilFertility(environment, state.world, inhabited, economies, state.spatial);
+      environment = updateMineralStocks(environment, state.world, inhabited, economies, state.spatial);
       const forestStockRatios = getStateForestStockRatios(environment, inhabited, state.spatial);
       const soilFertilityRatios = getStateSoilFertilityRatios(environment, inhabited, state.spatial);
-      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios);
+      const mineralStockRatios = getStateMineralStockRatios(environment, inhabited, state.spatial);
+      const budget = closeMonthlyBudgets(inhabited, economies, state.spatial, forestStockRatios, soilFertilityRatios, mineralStockRatios);
       economies = budget.economies;
       player = recoverMonthlyPoliticalCapital(player);
       const groupUpdate = updatePoliticalGroups(politicalGroups, economies);
@@ -413,7 +415,8 @@ export function parseSaveGame(serialized: string): SimulationState {
           return {
             ...entry,
             forestCover: typeof entry.forestCover === "number" ? entry.forestCover : baseline?.forestCover ?? 0,
-            soilFertility: typeof entry.soilFertility === "number" ? entry.soilFertility : baseline?.soilFertility ?? 0
+            soilFertility: typeof entry.soilFertility === "number" ? entry.soilFertility : baseline?.soilFertility ?? 0,
+            mineralStock: typeof entry.mineralStock === "number" ? entry.mineralStock : baseline?.mineralStock ?? 0
           };
         });
       })()
