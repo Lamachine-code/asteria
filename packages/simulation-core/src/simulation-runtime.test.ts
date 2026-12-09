@@ -103,7 +103,7 @@ describe("simulation runtime", () => {
     const initial = createNewSimulation("sector-development-migration-test");
     const legacyEconomies = initial.economies.map((economy) => ({
       ...economy,
-      sectors: economy.sectors?.map(({ development: _development, ...sector }) => sector)
+      sectors: economy.sectors!.map(({ development: _development, ...sector }) => sector)
     }));
     const legacy = {
       format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
