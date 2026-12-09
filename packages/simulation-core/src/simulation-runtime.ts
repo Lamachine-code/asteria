@@ -361,6 +361,9 @@ export function parseSaveGame(serialized: string): SimulationState {
     politicalGroups: Array.isArray(state.politicalGroups)
       ? state.politicalGroups
       : initializePoliticalGroups(state.inhabited as unknown as InhabitedWorld),
+    electorates: Array.isArray(state.electorates)
+      ? state.electorates
+      : initializeElectorates(state.inhabited as unknown as InhabitedWorld),
     governance: migratedGovernance,
     politicalParties: migratedParties,
     elections: Array.isArray(state.elections) ? state.elections : initializeElectionSystems(migratedGovernance, migratedParties)
