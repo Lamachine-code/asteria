@@ -9,7 +9,7 @@ export interface PolicyImplementationLevels {
   readonly infrastructure: number;
 }
 
-export type EconomicSectorId = "agriculture" | "forestry" | "mining" | "energy";
+export type EconomicSectorId = "agriculture" | "forestry" | "mining" | "energy" | "fossilEnergy";
 
 export interface StateSectorAccount {
   readonly sector: EconomicSectorId;
@@ -72,7 +72,7 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       .filter((entry): entry is { values: NonNullable<typeof entry.values>; area: number } => entry.values !== undefined && entry.area > 0);
     // Grid cells shrink toward the poles. Weighting by their real spherical area
     // prevents a small high-latitude cell from counting as much land as a large one.
-    const average = (key: "food" | "timber" | "minerals" | "energy") => {
+    const average = (key: "food" | "timber" | "minerals" | "energy" | "fossilFuels") => {
       const totalArea = ownedCells.reduce((sum, entry) => sum + entry.area, 0);
       return totalArea > 0
         ? ownedCells.reduce((sum, entry) => sum + entry.values[key] * entry.area, 0) / totalArea
@@ -92,13 +92,15 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       { sector: "agriculture", capacity: Math.round(average("food") * 100), development: 22 + infrastructureReadiness * 20 },
       { sector: "forestry", capacity: Math.round(average("timber") * 100), development: 16 + infrastructureReadiness * 14 },
       { sector: "mining", capacity: Math.round(average("minerals") * 100), development: 12 + infrastructureReadiness * 12 },
-      { sector: "energy", capacity: Math.round(average("energy") * 100), development: 14 + infrastructureReadiness * 16 }
+      { sector: "energy", capacity: Math.round(average("energy") * 100), development: 14 + infrastructureReadiness * 16 },
+      { sector: "fossilEnergy", capacity: Math.round(average("fossilFuels") * 100), development: 8 + infrastructureReadiness * 10 }
     ];
     const outputPerWorker: Record<EconomicSectorId, number> = {
       agriculture: 24_000,
       forestry: 31_000,
       mining: 58_000,
-      energy: 72_000
+      energy: 72_000,
+      fossilEnergy: 76_000
     };
     const sectors: StateSectorAccount[] = sectorPotentials.map((sector) => {
       // Store the same development value used to calculate initial output.
@@ -181,7 +183,8 @@ export function closeMonthlyBudgets(
   forestStockRatios?: ReadonlyMap<string, number>,
   soilFertilityRatios?: ReadonlyMap<string, number>,
   mineralStockRatios?: ReadonlyMap<string, number>,
-  waterAvailabilityRatios?: ReadonlyMap<string, number>
+  waterAvailabilityRatios?: ReadonlyMap<string, number>,
+  fossilFuelStockRatios?: ReadonlyMap<string, number>
 ): EconomyUpdate {
   const populationByState = new Map(inhabited.states.map((state) => [state.id, state.population]));
   const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
@@ -227,13 +230,15 @@ export function closeMonthlyBudgets(
       agriculture: { infrastructure: 0.55, regulation: 0.15 },
       forestry: { infrastructure: 0.35, regulation: 0.10 },
       mining: { infrastructure: 0.45, regulation: 0.40 },
-      energy: { infrastructure: 0.50, regulation: 0.30 }
+      energy: { infrastructure: 0.50, regulation: 0.30 },
+      fossilEnergy: { infrastructure: 0.48, regulation: 0.42 }
     };
     const outputPerWorker: Record<EconomicSectorId, number> = {
       agriculture: 24_000,
       forestry: 31_000,
       mining: 58_000,
-      energy: 72_000
+      energy: 72_000,
+      fossilEnergy: 76_000
     };
     const sectors = economy.sectors?.map((sector) => {
       const sensitivity = sectorSensitivity[sector.sector];
@@ -256,7 +261,9 @@ export function closeMonthlyBudgets(
             * Math.max(0, Math.min(1, waterAvailabilityRatios?.get(economy.stateId) ?? 1))
           : sector.sector === "mining"
             ? Math.max(0, Math.min(1, mineralStockRatios?.get(economy.stateId) ?? 1))
-            : 1;
+            : sector.sector === "fossilEnergy"
+              ? Math.max(0, Math.min(1, fossilFuelStockRatios?.get(economy.stateId) ?? 1))
+              : 1;
       const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * resourceConditionRatio);
       return {
         ...sector,
