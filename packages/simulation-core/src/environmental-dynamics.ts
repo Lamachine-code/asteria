@@ -71,7 +71,7 @@ export function updateEnvironmentalConditions(
       condition.forestCover + regeneration - extraction
     ));
     return {
-      cellId: condition.cellId,
+      ...condition,
       forestCover: Math.min(naturalPotential, Math.max(0, Math.round(forestCover * 100) / 100))
     };
   });
