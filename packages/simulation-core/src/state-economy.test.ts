@@ -40,6 +40,39 @@ describe("state economy and population", () => {
     expect(economies.some((economy) => new Set(economy.sectors!.map((sector) => sector.capacity)).size > 1)).toBe(true);
   });
 
+  it("weights natural sector potential by the real area of territorial cells", () => {
+    const world = generateWorld({ seed: "economy-test" });
+    const spatial = buildSpatialWorld(world, inhabited);
+    const firstState = inhabited.states[0]!;
+    const owned = new Set(firstState.sovereignCellIds);
+    const values = spatial.resourcePotentials.map((entry) => ({
+      ...entry,
+      values: { ...entry.values, food: entry.cellId / Math.max(1, world.cells.length - 1) }
+    }));
+    const areas = spatial.cells.map((entry) => ({
+      ...entry,
+      areaKm2: owned.has(entry.cellId) && entry.cellId === firstState.sovereignCellIds[0]
+        ? entry.areaKm2 * 100
+        : entry.areaKm2
+    }));
+    const weightedSpatial = { ...spatial, resourcePotentials: values, cells: areas };
+    const economy = initializeStateEconomies(inhabited, weightedSpatial)
+      .find((entry) => entry.stateId === firstState.id)!;
+    const agriculture = economy.sectors!.find((entry) => entry.sector === "agriculture")!;
+    const ownedValues = values.filter((entry) => owned.has(entry.cellId));
+    const areaById = new Map(areas.map((entry) => [entry.cellId, entry.areaKm2]));
+    const totalArea = ownedValues.reduce((sum, entry) => sum + areaById.get(entry.cellId)!, 0);
+    const expected = Math.round(ownedValues.reduce(
+      (sum, entry) => sum + entry.values.food * areaById.get(entry.cellId)!,
+      0
+    ) / totalArea * 100);
+    const unweighted = Math.round(ownedValues.reduce((sum, entry) => sum + entry.values.food, 0)
+      / ownedValues.length * 100);
+
+    expect(agriculture.capacity).toBe(expected);
+    expect(agriculture.capacity).not.toBe(unweighted);
+  });
+
   it("grows populations annually without losing people to rounding", () => {
     const economies = initializeStateEconomies(inhabited);
     const result = applyAnnualPopulationGrowth(inhabited, economies);
