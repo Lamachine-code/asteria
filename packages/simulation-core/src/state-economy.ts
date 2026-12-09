@@ -105,7 +105,10 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
       // Otherwise rounding the saved value would make the first monthly update
       // silently reduce output even when policy execution increases development.
       const development = Math.round(sector.development);
-      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100);
+      const forestStockRatio = sector.sector === "forestry"
+        ? Math.max(0, Math.min(1, forestStockRatios?.get(economy.stateId) ?? 1))
+        : 1;
+      const annualOutput = Math.round(annualGDP * 0.12 * sector.capacity / 100 * development / 100 * forestStockRatio);
       return {
         ...sector,
         development,
@@ -177,7 +180,8 @@ export function applyAnnualPopulationGrowth(
 export function closeMonthlyBudgets(
   inhabited: InhabitedWorld,
   economies: readonly StateEconomy[],
-  spatial?: SpatialWorld
+  spatial?: SpatialWorld,
+  forestStockRatios?: ReadonlyMap<string, number>
 ): EconomyUpdate {
   const populationByState = new Map(inhabited.states.map((state) => [state.id, state.population]));
   const budgetEvents: { stateId: string; balance: number; treasury: number; debt: number }[] = [];
