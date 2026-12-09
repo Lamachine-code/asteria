@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { populateWorld } from "./inhabited-world.js";
 import { generateWorld } from "./world-generator.js";
+import { buildSpatialWorld } from "./spatial-world.js";
 import { applyAnnualPopulationGrowth, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 
 describe("state economy and population", () => {
@@ -52,6 +53,27 @@ describe("state economy and population", () => {
       expect(infrastructure.gdpPerCapita / base[index]!.gdpPerCapita).toBeLessThan(1.001);
       expect(regulation.gdpPerCapita / base[index]!.gdpPerCapita).toBeLessThan(1.001);
     }
+  });
+
+
+  it("makes infrastructure returns depend on the state's real corridor network", () => {
+    const base = initializeStateEconomies(inhabited);
+    const invested = base.map((economy) => ({
+      ...economy,
+      policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 100 }
+    }));
+    const world = generateWorld({ seed: "economy-test" });
+    const spatial = buildSpatialWorld(world, inhabited);
+    const withoutGeography = closeMonthlyBudgets(inhabited, invested);
+    const withGeography = closeMonthlyBudgets(inhabited, invested, spatial);
+
+    for (let index = 0; index < invested.length; index += 1) {
+      const plain = withoutGeography.economies[index]!;
+      const connected = withGeography.economies[index]!;
+      expect(connected.gdpPerCapita).toBeGreaterThanOrEqual(plain.gdpPerCapita);
+      expect(connected.gdpPerCapita).toBeLessThan(invested[index]!.gdpPerCapita * 1.001);
+    }
+    expect(withGeography.economies).toHaveLength(inhabited.states.length);
   });
 
   it("closes monthly budgets and records deficits or surpluses", () => {
