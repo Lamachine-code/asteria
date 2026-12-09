@@ -113,6 +113,7 @@ export function createNewSimulation(seed: string): SimulationState {
   const random = new SeededRandom(`${seed}:simulation-v1`);
   const governance = generateStateGovernance(inhabited);
   const politicalParties = initializePoliticalParties(inhabited, governance);
+  const spatial = buildSpatialWorld(world, inhabited);
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
@@ -124,8 +125,8 @@ export function createNewSimulation(seed: string): SimulationState {
     rngState: random.getState(),
     world,
     inhabited,
-    spatial: buildSpatialWorld(world, inhabited),
-    economies: initializeStateEconomies(inhabited),
+    spatial,
+    economies: initializeStateEconomies(inhabited, spatial),
     player: initializePlayer(inhabited),
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
