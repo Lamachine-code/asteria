@@ -7,6 +7,31 @@ import type { PoliticalClimateSignals } from "./political-climate.js";
 export type PoliticalPartyStatus = "governing" | "opposition" | "restricted";
 export type PoliticalPartyFamily = "civic" | "economic" | "territorial" | "establishment" | "reformist";
 
+export interface PartyIdeology {
+  /** Economic intervention, from market-oriented (0) to state-led (100). */
+  readonly economicIntervention: number;
+  /** Redistribution priority, from low (0) to high (100). */
+  readonly redistribution: number;
+  /** Social outlook, from progressive (0) to traditionalist (100). */
+  readonly socialTraditionalism: number;
+  /** National sovereignty priority, from internationalist (0) to sovereigntist (100). */
+  readonly nationalSovereignty: number;
+  /** Civil-liberties priority, from restrictive (0) to libertarian (100). */
+  readonly civilLiberties: number;
+  /** Environmental priority, from low (0) to high (100). */
+  readonly environmentalPriority: number;
+}
+
+export interface PartyProgram {
+  /** Policy commitments are normalized from 0 to 100. */
+  readonly publicSpending: number;
+  readonly taxation: number;
+  readonly socialProtection: number;
+  readonly defense: number;
+  readonly economicRegulation: number;
+  readonly infrastructure: number;
+}
+
 export interface PoliticalParty {
   readonly id: string;
   readonly stateId: string;
@@ -19,6 +44,14 @@ export interface PoliticalParty {
   readonly organization: number;
   /** Ability to mobilize supporters and apply pressure, 0..100. */
   readonly mobilization: number;
+  /** Durable ideological identity; program revisions must remain broadly compatible. */
+  readonly ideology: PartyIdeology;
+  /** Current public policy platform, distinct from the party's ideological identity. */
+  readonly program: PartyProgram;
+  /** Willingness to compromise on program details without abandoning core identity. */
+  readonly strategicFlexibility: number;
+  /** Number of substantive program revisions since party creation. */
+  readonly programRevision: number;
 }
 
 export interface PoliticalPartyStateSignal {
@@ -41,6 +74,47 @@ const PARTY_PROFILES: readonly { family: PoliticalPartyFamily; name: string }[] 
   { family: "economic", name: "Alliance productive" },
   { family: "territorial", name: "Mouvement des territoires" }
 ];
+ 
+const PARTY_DOCTRINES: Record<PoliticalPartyFamily, { ideology: PartyIdeology; program: PartyProgram; flexibility: number }> = {
+  civic: {
+    ideology: { economicIntervention: 52, redistribution: 54, socialTraditionalism: 42, nationalSovereignty: 45, civilLiberties: 72, environmentalPriority: 58 },
+    program: { publicSpending: 58, taxation: 52, socialProtection: 62, defense: 48, economicRegulation: 54, infrastructure: 58 },
+    flexibility: 68
+  },
+  economic: {
+    ideology: { economicIntervention: 24, redistribution: 28, socialTraditionalism: 48, nationalSovereignty: 42, civilLiberties: 62, environmentalPriority: 38 },
+    program: { publicSpending: 34, taxation: 32, socialProtection: 36, defense: 54, economicRegulation: 28, infrastructure: 62 },
+    flexibility: 58
+  },
+  territorial: {
+    ideology: { economicIntervention: 48, redistribution: 42, socialTraditionalism: 68, nationalSovereignty: 72, civilLiberties: 44, environmentalPriority: 46 },
+    program: { publicSpending: 48, taxation: 46, socialProtection: 48, defense: 68, economicRegulation: 52, infrastructure: 74 },
+    flexibility: 42
+  },
+  establishment: {
+    ideology: { economicIntervention: 42, redistribution: 38, socialTraditionalism: 66, nationalSovereignty: 62, civilLiberties: 38, environmentalPriority: 34 },
+    program: { publicSpending: 42, taxation: 42, socialProtection: 42, defense: 76, economicRegulation: 44, infrastructure: 62 },
+    flexibility: 35
+  },
+  reformist: {
+    ideology: { economicIntervention: 64, redistribution: 62, socialTraditionalism: 32, nationalSovereignty: 36, civilLiberties: 78, environmentalPriority: 76 },
+    program: { publicSpending: 68, taxation: 58, socialProtection: 72, defense: 42, economicRegulation: 64, infrastructure: 56 },
+    flexibility: 76
+  }
+};
+
+export function normalizePoliticalParties(parties: readonly PoliticalParty[]): readonly PoliticalParty[] {
+  return parties.map((party) => {
+    const doctrine = PARTY_DOCTRINES[party.family] ?? PARTY_DOCTRINES.civic;
+    return {
+      ...party,
+      ideology: party.ideology ?? doctrine.ideology,
+      program: party.program ?? doctrine.program,
+      strategicFlexibility: party.strategicFlexibility ?? doctrine.flexibility,
+      programRevision: party.programRevision ?? 0
+    };
+  });
+}
 
 function statusFor(index: number, regime: RegimeType): PoliticalPartyStatus {
   if (regime === "one_party_state") return index === 0 ? "governing" : "restricted";
@@ -70,7 +144,11 @@ export function initializePoliticalParties(
       status: statusFor(index, regime),
       support: shares[index]!,
       organization: Math.round(random.range(35, 78)),
-      mobilization: Math.round(random.range(15, 55))
+      mobilization: Math.round(random.range(15, 55)),
+      ideology: PARTY_DOCTRINES[profile.family].ideology,
+      program: PARTY_DOCTRINES[profile.family].program,
+      strategicFlexibility: PARTY_DOCTRINES[profile.family].flexibility,
+      programRevision: 0
     }));
   });
 }
