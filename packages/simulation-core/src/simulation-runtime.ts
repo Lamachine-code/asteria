@@ -403,6 +403,12 @@ export function parseSaveGame(serialized: string): SimulationState {
           : 0;
         return { ...sector, development };
       });
+      // Existing saves predate the separate fossil-energy account. Add it from
+      // the regenerated territorial baseline without altering their old sectors.
+      if (!sectors.some((sector) => isRecord(sector) && sector.sector === "fossilEnergy")) {
+        const fossilBaseline = baseline?.sectors?.find((sector) => sector.sector === "fossilEnergy");
+        if (fossilBaseline) sectors.push(fossilBaseline);
+      }
       return { ...entry, sectors };
     })
     : defaultEconomies;
