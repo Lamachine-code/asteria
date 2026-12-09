@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { populateWorld } from "./inhabited-world.js";
+import { buildSpatialWorld } from "./spatial-world.js";
+import { createNewSimulation } from "./simulation-runtime.js";
+import {
+  initializeEnvironmentalConditions,
+  updateEnvironmentalConditions
+} from "./environmental-dynamics.js";
+
+describe("environmental dynamics", () => {
+  it("initializes forest stocks from geographic timber potential", () => {
+    const game = createNewSimulation("environment-initialization-test");
+    const conditions = initializeEnvironmentalConditions(game.world, game.spatial);
+    expect(conditions).toHaveLength(game.world.cells.length);
+    expect(conditions.every((entry) => entry.forestCover >= 0 && entry.forestCover <= 100)).toBe(true);
+    expect(conditions.some((entry) => entry.forestCover > 0)).toBe(true);
+    expect(conditions.find((entry) => entry.cellId === game.world.cells.find((cell) => cell.biome === "ocean")?.id)?.forestCover).toBe(0);
+  });
+
+  it("depletes developed forests and allows depleted forests to regenerate", () => {
+    const game = createNewSimulation("environment-change-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const target = initial.find((entry) => entry.forestCover > 40)!;
+    const state = game.inhabited.states.find((entry) => entry.sovereignCellIds.includes(target.cellId))!;
+    const economies = game.economies.map((economy) => economy.stateId === state.id
+      ? { ...economy, sectors: economy.sectors!.map((sector) => sector.sector === "forestry"
+        ? { ...sector, development: 100 }
+        : sector) }
+      : economy);
+    const depleted = updateEnvironmentalConditions(initial, game.world, game.inhabited, economies, game.spatial);
+    expect(depleted.find((entry) => entry.cellId === target.cellId)!.forestCover).toBeLessThan(target.forestCover);
+
+    const lowStock = initial.map((entry) => entry.cellId === target.cellId
+      ? { ...entry, forestCover: entry.forestCover * 0.5 }
+      : entry);
+    const noForestry = economies.map((economy) => ({
+      ...economy,
+      sectors: economy.sectors!.map((sector) => sector.sector === "forestry"
+        ? { ...sector, development: 0 }
+        : sector)
+    }));
+    const recovered = updateEnvironmentalConditions(lowStock, game.world, game.inhabited, noForestry, game.spatial);
+    expect(recovered.find((entry) => entry.cellId === target.cellId)!.forestCover)
+      .toBeGreaterThan(lowStock.find((entry) => entry.cellId === target.cellId)!.forestCover);
+  });
+
+  it("keeps forest stocks bounded by natural potential", () => {
+    const game = createNewSimulation("environment-bounds-test");
+    const initial = initializeEnvironmentalConditions(game.world, game.spatial);
+    const updated = updateEnvironmentalConditions(initial, game.world, game.inhabited, game.economies, game.spatial);
+    const potential = new Map(game.spatial.resourcePotentials.map((entry) => [entry.cellId, entry.values.timber * 100]));
+    for (const entry of updated) {
+      expect(entry.forestCover).toBeGreaterThanOrEqual(0);
+      expect(entry.forestCover).toBeLessThanOrEqual(potential.get(entry.cellId) ?? 0);
+    }
+  });
+});
