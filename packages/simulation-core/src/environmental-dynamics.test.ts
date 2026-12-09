@@ -141,6 +141,8 @@ describe("environmental dynamics", () => {
     ).economies.find((economy) => economy.stateId === state.id)!;
     expect(depletedEconomy.sectors!.find((sector) => sector.sector === "mining")!.annualOutput)
       .toBeLessThan(baseline.sectors!.find((sector) => sector.sector === "mining")!.annualOutput);
+    expect(depletedEconomy.sectors!.find((sector) => sector.sector === "energy")!.annualOutput)
+      .toBe(baseline.sectors!.find((sector) => sector.sector === "energy")!.annualOutput);
 
     const depletedAgain = updateMineralStocks(depleted, game.world, game.inhabited,
       game.economies.map((economy) => ({ ...economy, sectors: economy.sectors!.map((sector) =>
