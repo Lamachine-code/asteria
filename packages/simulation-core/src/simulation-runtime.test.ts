@@ -92,7 +92,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.economies).toHaveLength(initial.inhabited.states.length);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -132,7 +132,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.player.stateId).toBe(initial.inhabited.states[0]?.id);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
@@ -145,7 +145,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.politicalClimates).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -157,7 +157,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.politicalGroups).toHaveLength(initial.inhabited.states.length * 3);
     expect(restored.governance).toHaveLength(initial.inhabited.states.length);
   });
@@ -189,7 +189,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.governance).toEqual(generateStateGovernance(initial.inhabited));
   });
 
@@ -201,7 +201,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.politicalParties).toHaveLength(initial.inhabited.states.length * 3);
   });
 
@@ -231,7 +231,7 @@ describe("simulation runtime", () => {
       state: { ...legacyState, schemaVersion: 7, engineVersion: "0.7.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.elections).toHaveLength(initial.inhabited.states.length);
   });
 
@@ -252,11 +252,11 @@ describe("simulation runtime", () => {
       state: { ...initial, schemaVersion: 8, engineVersion: "0.8.0", politicalParties: legacyParties }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.politicalParties.every((party) => party.ideology && party.program)).toBe(true);
   });
 
-  it("validates speed and rejects malformed saves", () => {
+  it("migrates schema 9 saves by initializing voter electorates", () => {\n    const initial = createNewSimulation("version-nine-migration-test");\n    const { electorates: _electorates, ...legacyState } = initial;\n    const legacy = {\n      format: "asteria-save", schemaVersion: 9, savedAt: "2026-12-09T00:00:00.000Z",\n      state: { ...legacyState, schemaVersion: 9, engineVersion: "0.9.0" }\n    };\n    const restored = parseSaveGame(JSON.stringify(legacy));\n    expect(restored.schemaVersion).toBe(10);\n    expect(restored.electorates).toHaveLength(initial.inhabited.states.length);\n    expect(restored.electorates.every((entry) => entry.blocs.length === 4)).toBe(true);\n  });\n\n  it("validates speed and rejects malformed saves", () => {
     const initial = createNewSimulation("validation-test");
     expect(setSimulationSpeed(initial, 4).speed).toBe(4);
     expect(() => setSimulationSpeed(initial, 3 as 1)).toThrow();
