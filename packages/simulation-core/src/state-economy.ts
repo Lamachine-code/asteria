@@ -27,6 +27,14 @@ export interface StateEconomy {
   readonly stateId: string;
   /** Optional for compatibility with saves created before sector accounts existed. */
   readonly sectors?: readonly StateSectorAccount[];
+  /** Annual domestic energy demand, expressed as an abstract credit-value proxy. */
+  readonly annualEnergyDemand?: number;
+  /** Annual domestic energy output, expressed in the same abstract proxy. */
+  readonly annualEnergyProduction?: number;
+  /** Uncovered demand before any international trade is modelled. */
+  readonly energyImportRequirement?: number;
+  /** Domestic output above demand, potentially available for export. */
+  readonly energyExportPotential?: number;
   /** Actual execution of non-fiscal government commitments, 0..100. */
   readonly policyImplementation?: PolicyImplementationLevels;
   readonly gdpPerCapita: number;
@@ -49,6 +57,20 @@ export interface EconomyUpdate {
 }
 
 const roundMoney = (value: number) => Math.max(0, Math.round(value));
+
+/** Energy is currently tracked as an economic-value proxy, not physical MWh. */
+function calculateEnergyAccount(annualGDP: number, sectors: readonly StateSectorAccount[] | undefined) {
+  const annualEnergyDemand = roundMoney(annualGDP * 0.025);
+  const annualEnergyProduction = roundMoney((sectors ?? [])
+    .filter((sector) => sector.sector === "energy" || sector.sector === "fossilEnergy")
+    .reduce((sum, sector) => sum + sector.annualOutput, 0));
+  return {
+    annualEnergyDemand,
+    annualEnergyProduction,
+    energyImportRequirement: Math.max(0, annualEnergyDemand - annualEnergyProduction),
+    energyExportPotential: Math.max(0, annualEnergyProduction - annualEnergyDemand)
+  };
+}
 
 /** Establishes a deterministic, deliberately abstract baseline economy for each state. */
 export function initializeStateEconomies(world: InhabitedWorld, spatial?: SpatialWorld): readonly StateEconomy[] {
@@ -118,6 +140,7 @@ export function initializeStateEconomies(world: InhabitedWorld, spatial?: Spatia
     return {
       stateId: state.id,
       sectors,
+      ...calculateEnergyAccount(annualGDP, sectors),
       policyImplementation: { socialProtection: 0, defense: 0, economicRegulation: 0, infrastructure: 0 },
       gdpPerCapita,
       annualGDP,
@@ -275,7 +298,9 @@ export function closeMonthlyBudgets(
       };
     });
     const next = {
-      ...economy, ...(sectors ? { sectors } : {}), gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
+      ...economy, ...(sectors ? { sectors } : {}),
+      ...calculateEnergyAccount(annualGDP, sectors),
+      gdpPerCapita, annualGDP, treasury: roundMoney(treasury), debt: roundMoney(debt),
       lastMonthlyRevenue: revenue, lastMonthlyExpenditure: expenditure, lastMonthlyBalance: balance
     };
     budgetEvents.push({ stateId: economy.stateId, balance, treasury: next.treasury, debt: next.debt });
