@@ -2,7 +2,7 @@ import { SeededRandom } from "./random.js";
 import type { InhabitedWorld } from "./inhabited-world.js";
 import type { GeneratedWorld, GeographicCell } from "./world.js";
 
-export type ResourceType = "food" | "freshwater" | "timber" | "minerals" | "energy";
+export type ResourceType = "food" | "freshwater" | "timber" | "minerals" | "energy" | "fossilFuels";
 
 export interface SpatialCell {
   readonly cellId: number;
@@ -114,12 +114,20 @@ function deriveResourceValues(
   const solar = clamp01(cell.temperature * 0.8 + (1 - cell.moisture) * 0.2);
   const wind = clamp01(0.25 + cell.tectonicStress * 0.18
     + (cell.biome === "alpine" || cell.biome === "tundra" ? 0.24 : 0));
+  // Low-relief continental areas with limited tectonic disruption approximate
+  // sedimentary basins. This is a relative prospectivity index, not a reserve estimate.
+  const basinShape = clamp01(1 - Math.abs(cell.elevation - 0.38) * 2.1);
+  const sedimentaryBasin = cell.crust === "continental"
+    ? clamp01(basinShape * (0.82 - cell.tectonicStress * 0.52) * 0.92
+      + cell.moisture * 0.08)
+    : 0;
   return {
     food: agriculture,
     freshwater,
     timber: forest,
     minerals,
-    energy: clamp01(solar * 0.62 + wind * 0.38)
+    energy: clamp01(solar * 0.62 + wind * 0.38),
+    fossilFuels: sedimentaryBasin
   };
 }
 
