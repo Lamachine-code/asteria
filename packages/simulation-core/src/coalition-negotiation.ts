@@ -1,11 +1,23 @@
 import type { PoliticalParty, PartyProgram } from "./political-parties.js";
 import type { PartyRelationMemory } from "./party-relations.js";
 
+export interface PartyNegotiationConcession {
+  readonly partyId: string;
+  /** Share of negotiating influence, normalized to 100. */
+  readonly influence: number;
+  /** Average distance between the party's platform and the negotiated programme. */
+  readonly programDistance: number;
+  /** Average ideological distance from the other coalition partners. */
+  readonly ideologicalDistance: number;
+  readonly strategicFlexibility: number;
+}
+
 export interface CoalitionNegotiation {
   readonly partyIds: readonly string[];
   readonly support: number;
   readonly compromiseCost: number;
   readonly commonProgram: PartyProgram;
+  readonly concessions: readonly PartyNegotiationConcession[];
   readonly rationale: string;
 }
 
@@ -41,6 +53,32 @@ function commonProgram(parties: readonly PoliticalParty[]): PartyProgram {
     round1(parties.reduce((sum, party) => sum + party.program[axis] * weight(party), 0) / totalWeight)
   ])) as unknown as PartyProgram;
   return values;
+}
+
+function negotiationConcessions(parties: readonly PoliticalParty[]): PartyNegotiationConcession[] {
+  const totalSupport = parties.reduce((sum, party) => sum + party.support, 0);
+  const leverage = (party: PoliticalParty) => Math.max(1, party.support)
+    + (totalSupport - party.support < 50 ? 15 : 0);
+  const weight = (party: PoliticalParty) => leverage(party) * (1 + (100 - party.strategicFlexibility) / 100);
+  const totalWeight = parties.reduce((sum, party) => sum + weight(party), 0) || 1;
+  const programme = commonProgram(parties);
+  return parties.map((party) => {
+    const partners = parties.filter((other) => other.id !== party.id);
+    const ideologicalDistance = partners.length
+      ? round1(partners.reduce((sum, other) => sum
+        + IDEOLOGY_AXES.reduce((axisSum, axis) => axisSum + Math.abs(party.ideology[axis] - other.ideology[axis]), 0)
+          / IDEOLOGY_AXES.length, 0) / partners.length)
+      : 0;
+    const programDistance = round1(PROGRAM_AXES.reduce((sum, axis) =>
+      sum + Math.abs(party.program[axis] - programme[axis]), 0) / PROGRAM_AXES.length);
+    return {
+      partyId: party.id,
+      influence: round1(weight(party) / totalWeight * 100),
+      programDistance,
+      ideologicalDistance,
+      strategicFlexibility: party.strategicFlexibility
+    };
+  });
 }
 
 function hasRedLineConflict(parties: readonly PoliticalParty[]): boolean {
@@ -110,9 +148,10 @@ export function negotiateCoalition(
         support,
         compromiseCost: cost,
         commonProgram: program,
+        concessions: negotiationConcessions(group),
         rationale: group.length === 1
           ? "Majorité obtenue sans partenaire."
-          : `Accord possible entre ${group.length} partis ; coût de compromis estimé à ${cost.toFixed(1)}.`
+          : `Accord négocié entre ${group.length} partis ; coût de compromis estimé à ${cost.toFixed(1)}.`
       });
     }
   }
@@ -130,6 +169,7 @@ export function negotiateCoalition(
     support: round1(leader.support),
     compromiseCost: 0,
     commonProgram: commonProgram([leader]),
+    concessions: negotiationConcessions([leader]),
     rationale: "Aucun accord majoritaire n'est possible ; le premier parti forme un gouvernement minoritaire."
   };
 }
