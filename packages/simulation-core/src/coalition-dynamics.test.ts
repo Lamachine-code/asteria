@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCoalitionDynamics, assessCoalitionDynamics } from "./coalition-dynamics.js";
+import { applyCoalitionDynamics, assessCoalitionDynamics, updateCoalitionResponses } from "./coalition-dynamics.js";
 import type { PoliticalParty } from "./political-parties.js";
 import type { StateElectionSystem } from "./elections.js";
 import type { CoalitionCommitment } from "./coalition-commitments.js";
@@ -58,6 +58,37 @@ describe("coalition dynamics", () => {
     } satisfies PartyRelationMemory]);
     expect(distrustful[0]!.partySatisfaction.find((entry) => entry.partyId === "a")!.satisfaction)
       .toBeLessThan(trusted[0]!.partySatisfaction.find((entry) => entry.partyId === "a")!.satisfaction);
+  });
+
+  it("escalates partner responses gradually and tracks consecutive months", () => {
+    const pressured: StateElectionSystem = {
+      ...system,
+      partySatisfaction: [
+        { partyId: "a", satisfaction: 30 },
+        { partyId: "b", satisfaction: 58 }
+      ]
+    };
+    const first = updateCoalitionResponses([pressured]);
+    expect(first.changes).toHaveLength(2);
+    expect(first.systems[0]!.coalitionResponses).toEqual([
+      { partyId: "a", action: "threaten_to_leave", monthsInAction: 1 },
+      { partyId: "b", action: "request_renegotiation", monthsInAction: 1 }
+    ]);
+
+    const second = updateCoalitionResponses(first.systems);
+    expect(second.changes).toHaveLength(0);
+    expect(second.systems[0]!.coalitionResponses?.[0]?.monthsInAction).toBe(2);
+
+    const improved: StateElectionSystem = {
+      ...second.systems[0]!,
+      partySatisfaction: [
+        { partyId: "a", satisfaction: 72 },
+        { partyId: "b", satisfaction: 58 }
+      ]
+    };
+    const recovery = updateCoalitionResponses([improved]);
+    expect(recovery.changes).toHaveLength(1);
+    expect(recovery.systems[0]!.coalitionResponses?.[0]?.action).toBe("cooperate");
   });
 
   it("stores health, status and individual satisfaction on the election system", () => {
