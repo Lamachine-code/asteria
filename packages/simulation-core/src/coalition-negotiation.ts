@@ -43,6 +43,18 @@ function commonProgram(parties: readonly PoliticalParty[]): PartyProgram {
   return values;
 }
 
+function hasRedLineConflict(parties: readonly PoliticalParty[]): boolean {
+  for (let i = 0; i < parties.length; i += 1) {
+    for (let j = i + 1; j < parties.length; j += 1) {
+      const a = parties[i]!;
+      const b = parties[j]!;
+      if (IDEOLOGY_AXES.some((axis) => Math.abs(a.ideology[axis] - b.ideology[axis]) >= 65)) return true;
+      if (PROGRAM_AXES.some((axis) => Math.abs(a.program[axis] - b.program[axis]) >= 75)) return true;
+    }
+  }
+  return false;
+}
+
 function negotiationCost(
   parties: readonly PoliticalParty[],
   relations: readonly PartyRelationMemory[]
@@ -90,7 +102,7 @@ export function negotiateCoalition(
   for (let size = 1; size <= eligible.length; size += 1) {
     for (const group of combinations(eligible, size)) {
       const support = round1(group.reduce((sum, party) => sum + party.support, 0));
-      if (support < 50) continue;
+      if (support < 50 || hasRedLineConflict(group)) continue;
       const cost = negotiationCost(group, relations);
       const program = commonProgram(group);
       viable.push({
