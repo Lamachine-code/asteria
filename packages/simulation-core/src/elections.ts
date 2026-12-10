@@ -5,6 +5,7 @@ import type { StateElectorate } from "./voter-preferences.js";
 import type { PartyRelationMemory } from "./party-relations.js";
 import { negotiateCoalition } from "./coalition-negotiation.js";
 import type { PartyProgram } from "./political-parties.js";
+import type { PartyNegotiationConcession } from "./coalition-negotiation.js";
 
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const ELECTORAL_REGIMES: readonly RegimeType[] = [
@@ -30,6 +31,7 @@ export interface ElectionResult {
   readonly coalitionStability: number;
   readonly compromiseCost: number;
   readonly negotiationRationale: string;
+  readonly negotiationConcessions: readonly PartyNegotiationConcession[];
   readonly coalitionProgram: PartyProgram | null;
 }
 
@@ -138,6 +140,7 @@ export function resolveDueElections(
       coalitionStability: metrics.stability,
       compromiseCost: negotiation?.compromiseCost ?? 0,
       negotiationRationale: negotiation?.rationale ?? "Aucun parti éligible à la négociation.",
+      negotiationConcessions: negotiation?.concessions ?? [],
       coalitionProgram: negotiation?.commonProgram ?? null
     };
     results.push(result);
