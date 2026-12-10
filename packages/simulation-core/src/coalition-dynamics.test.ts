@@ -7,8 +7,10 @@ import type { PartyRelationMemory } from "./party-relations.js";
 
 function party(id: string, support: number, programValue = 50): PoliticalParty {
   return {
-    id, stateId: "state-a", name: id, family: "moderate", status: "governing",
-    support, strategicFlexibility: 50,
+    id, stateId: "state-a", name: id, family: "civic", status: "governing",
+    support, organization: 60, mobilization: 40, strategicFlexibility: 50,
+    programRevision: 0, lastStrategyReviewDay: 0,
+    lastProgramRevisionDay: null, lastProgramRevisionReason: null,
     ideology: {
       economicIntervention: 50, redistribution: 50, socialTraditionalism: 50,
       nationalSovereignty: 50, civilLiberties: 50, environmentalPriority: 50
@@ -17,7 +19,7 @@ function party(id: string, support: number, programValue = 50): PoliticalParty {
       publicSpending: programValue, taxation: programValue, socialProtection: programValue,
       defense: programValue, economicRegulation: programValue, infrastructure: programValue
     }
-  } as PoliticalParty;
+  };
 }
 
 const system: StateElectionSystem = {
