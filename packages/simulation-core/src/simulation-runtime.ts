@@ -440,6 +440,14 @@ export function parseSaveGame(serialized: string): SimulationState {
     : defaultEconomies;
   const migratedGovernance = Array.isArray(state.governance) ? state.governance as unknown as StateGovernance[] : generateStateGovernance(inhabited);
   const migratedParties = Array.isArray(state.politicalParties) ? normalizePoliticalParties(state.politicalParties as unknown as PoliticalParty[]) : initializePoliticalParties(inhabited, migratedGovernance);
+  const storedPlayer = isRecord(state.player) ? state.player : null;
+  const playerStateId = typeof storedPlayer?.stateId === "string"
+    ? storedPlayer.stateId
+    : inhabited.states[0]?.id ?? "";
+  const storedPartyId = typeof storedPlayer?.partyId === "string" ? storedPlayer.partyId : null;
+  const migratedPlayerParty = migratedParties.find((party) => party.id === storedPartyId)
+    ?? migratedParties.find((party) => party.stateId === playerStateId && party.status === "governing")
+    ?? migratedParties.find((party) => party.stateId === playerStateId);
   const migrated = {
     ...state,
     spatial,
@@ -464,20 +472,16 @@ export function parseSaveGame(serialized: string): SimulationState {
     schemaVersion: SAVE_SCHEMA_VERSION,
     engineVersion: SIMULATION_ENGINE_VERSION,
     economies: migratedEconomies,
-    player: isRecord(state.player)
+    player: storedPlayer
       ? {
-          ...state.player,
-          partyId: typeof state.player.partyId === "string"
-            ? state.player.partyId
-            : migratedParties.find((party) => party.stateId === state.player!.stateId && party.status === "governing")?.id
-              ?? migratedParties.find((party) => party.stateId === state.player!.stateId)?.id
-              ?? `${String(state.player.stateId)}-party-civic`,
+          ...storedPlayer,
+          partyId: storedPartyId ?? migratedPlayerParty?.id ?? `${playerStateId}-party-civic`,
           office: "party_leader",
-          executiveRole: typeof state.player.executiveRole === "string"
-            ? state.player.executiveRole
+          executiveRole: typeof storedPlayer.executiveRole === "string"
+            ? storedPlayer.executiveRole
             : resolvePlayerExecutiveRole(
-                migratedGovernance.find((entry) => entry.stateId === state.player!.stateId)?.regime ?? "transitional_council",
-                migratedParties.find((party) => party.id === (typeof state.player.partyId === "string" ? state.player.partyId : ""))?.status === "governing"
+                migratedGovernance.find((entry) => entry.stateId === playerStateId)?.regime ?? "transitional_council",
+                migratedPlayerParty?.status === "governing"
               )
         }
       : initializePlayer(state.inhabited as unknown as InhabitedWorld, migratedParties, migratedGovernance),
