@@ -149,7 +149,7 @@ export function updateCoalitionResponses(
             ? "request_renegotiation"
             : "cooperate";
       const monthsInAction = prior?.action === action ? prior.monthsInAction + 1 : 1;
-      if (prior?.action !== action) {
+      if (prior ? prior.action !== action : action !== "cooperate") {
         changes.push({
           stateId: system.stateId,
           partyId,
