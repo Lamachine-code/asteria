@@ -5,7 +5,10 @@ import type { StateGovernance } from "./state-governance.js";
 export interface PlayerCharacter {
   readonly id: string;
   readonly stateId: string;
-  readonly office: "finance_minister";
+  readonly office: "party_leader";
+  readonly partyId: string;
+  /** Constitutional executive role is determined by the regime and current mandate. */
+  readonly executiveRole: "president" | "prime_minister" | "head_of_government" | "opposition_leader" | null;
   readonly politicalCapital: number;
 }
 
@@ -25,18 +28,22 @@ const MIN_SPENDING_RATE = 0.08;
 const MAX_SPENDING_RATE = 0.35;
 const MAX_POLITICAL_CAPITAL = 100;
 
-export function initializePlayer(inhabited: InhabitedWorld): PlayerCharacter {
+export function initializePlayer(inhabited: InhabitedWorld, parties: readonly { id: string; stateId: string; status: string }[] = []): PlayerCharacter {
   const startingState = inhabited.states[0];
   if (!startingState) throw new Error("A player requires at least one state");
+  const party = parties.find((entry) => entry.stateId === startingState.id && entry.status === "governing")
+    ?? parties.find((entry) => entry.stateId === startingState.id);
   return {
     id: `player-${startingState.id}`,
     stateId: startingState.id,
-    office: "finance_minister",
+    office: "party_leader",
+    partyId: party?.id ?? `${startingState.id}-party-civic`,
+    executiveRole: party?.status === "governing" ? "head_of_government" : "opposition_leader",
     politicalCapital: 60
   };
 }
 
-/** Estimate how much of a finance minister's directive the state can implement. */
+/** Estimate how much of a party-led government's directive the state can implement. */
 export function estimatePolicyEffectiveness(governance: StateGovernance, governingSupport = 50, coalitionStability = 60): number {
   const legalAuthority: Record<StateGovernance["regime"], number> = {
     parliamentary_republic: 0.92, presidential_republic: 0.88, constitutional_monarchy: 0.78,
@@ -53,7 +60,7 @@ export function estimatePolicyEffectiveness(governance: StateGovernance, governi
   return Math.max(0.1, Math.min(0.95, effectiveness));
 }
 
-/** A finance minister's directive is filtered through the state's legal and administrative capacity. */
+/** A party-led government's directive is filtered through the state's legal and administrative capacity. */
 export function enactPlayerPolicy(
   player: PlayerCharacter, economies: readonly StateEconomy[], governance: StateGovernance, action: PlayerPolicyAction, governingSupport = 50, coalitionStability = 60
 ): PlayerPolicyResult {
