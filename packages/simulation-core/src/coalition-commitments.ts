@@ -78,10 +78,15 @@ export function synchronizeCoalitionCommitments(
   economies: readonly StateEconomy[],
   day: number
 ): readonly CoalitionCommitment[] {
-  const activeByState = new Map<string, string>();
+  const latestByState = new Map<string, CoalitionCommitment>();
   for (const commitment of commitments) {
-    if (commitment.status === "active") activeByState.set(commitment.stateId, commitment.partyIds.join("|"));
+    const previous = latestByState.get(commitment.stateId);
+    if (!previous || commitment.createdDay >= previous.createdDay) latestByState.set(commitment.stateId, commitment);
   }
+  const activeByState = new Map([...latestByState].map(([stateId, latest]) => [
+    stateId,
+    latest.status === "suspended" ? "" : latest.partyIds.join("|")
+  ]));
   const changedStates = elections.filter((election) =>
     (activeByState.get(election.stateId) ?? "") !== [...election.governingPartyIds].sort().join("|")
   );
