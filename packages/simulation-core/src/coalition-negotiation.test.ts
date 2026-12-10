@@ -30,6 +30,22 @@ describe("coalition negotiations", () => {
     expect(afterBreach.compromiseCost).toBeGreaterThanOrEqual(baseline.compromiseCost);
   });
 
+  it("does not force a coalition across an ideological red line", () => {
+    const divided = parties.map((party) => ({
+      ...party,
+      status: party.id === "c" ? "restricted" as const : party.status,
+      support: party.id === "c" ? 20 : 40,
+      ideology: party.id === "a"
+        ? { ...party.ideology, economicIntervention: 0 }
+        : party.id === "b"
+          ? { ...party.ideology, economicIntervention: 100 }
+          : party.ideology
+    }));
+    const result = negotiateCoalition(divided);
+    expect(result?.partyIds).toEqual(["a"]);
+    expect(result?.rationale).toContain("minoritaire");
+  });
+
   it("excludes restricted parties and falls back to a minority government", () => {
     const restricted = parties.map((party) => ({ ...party, status: "restricted" as const }));
     const result = negotiateCoalition(restricted);
