@@ -361,7 +361,7 @@ export function advanceSimulation(
         const headline = changed ? "Alternance ou recomposition gouvernementale" : "Élections générales";
         const outcome = changed ? "Une nouvelle coalition prend la tête du gouvernement" : "La coalition sortante conserve le pouvoir";
         journal = appendJournal(journal, createEntry(day, "politics", headline,
-          `${stateName} : ${outcome}. Bloc gouvernemental : ${coalitionNames.join(" + ") || "aucun bloc majoritaire"} ; soutien parlementaire estimé : ${Math.round(result.governmentSupport)} % ; stabilité de coalition : ${Math.round(result.coalitionStability)} / 100. Négociation : ${result.negotiationRationale} Programme commun adopté ; coût de compromis : ${result.compromiseCost.toFixed(1)}.`));
+          `${stateName} : ${outcome}. Bloc gouvernemental : ${coalitionNames.join(" + ") || "aucun bloc majoritaire"} ; soutien parlementaire estimé : ${Math.round(result.governmentSupport)} % ; stabilité de coalition : ${Math.round(result.coalitionStability)} / 100. Négociation : ${result.negotiationRationale} Programme commun adopté ; coût de compromis : ${result.compromiseCost.toFixed(1)}. Influence à la négociation : ${result.negotiationConcessions.map((entry) => { const party = politicalParties.find((candidate) => candidate.id === entry.partyId); return `${party?.name ?? entry.partyId} ${entry.influence.toFixed(1)} % (concession programmatique ${entry.programDistance.toFixed(1)} / 100)`; }).join(" ; ") || "aucune"}.`));
       }
     }
 
