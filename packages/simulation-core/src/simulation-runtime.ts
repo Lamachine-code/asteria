@@ -29,6 +29,7 @@ import { initializePartyRelationMemories, recordPartyRelationEvent } from "./par
 import type { PartyRelationMemory } from "./party-relations.js";
 import { advanceCoalitionCommitments, initializeCoalitionCommitments, synchronizeCoalitionCommitments } from "./coalition-commitments.js";
 import type { CoalitionCommitment } from "./coalition-commitments.js";
+import { applyCoalitionDynamics, assessCoalitionDynamics } from "./coalition-dynamics.js";
 import type { StateElectorate } from "./voter-preferences.js";
 import type { StateGovernance } from "./state-governance.js";
 
@@ -299,7 +300,26 @@ export function advanceSimulation(
         journal = appendJournal(journal, createEntry(day, "politics", "Révision du programme politique",
           `${party?.name ?? revision.partyId} révise son programme (version ${revision.revision}) : ${revision.reason}. Les engagements évoluent progressivement ; l’identité idéologique du parti demeure inchangée.`));
       }
+      const previousCoalitionStatuses = new Map(elections.map((entry) => [entry.stateId, entry.coalitionStatus]));
       elections = refreshElectionSystems(elections, politicalParties);
+      elections = applyCoalitionDynamics(
+        elections,
+        assessCoalitionDynamics(elections, politicalParties, coalitionCommitments, partyRelations)
+      );
+      for (const system of elections) {
+        if (!system.coalitionStatus) continue;
+        const previousStatus = previousCoalitionStatuses.get(system.stateId);
+        if (previousStatus && previousStatus !== system.coalitionStatus) {
+          const stateName = inhabited.states.find((entry) => entry.id === system.stateId)?.name ?? system.stateId;
+          const description = system.coalitionStatus === "crisis"
+            ? "La satisfaction des partenaires est tombée à un niveau critique. Le gouvernement est menacé."
+            : system.coalitionStatus === "strained"
+              ? "Les divergences et les retards d'exécution fragilisent l'accord gouvernemental."
+              : "La confiance et l'exécution du programme ont rétabli une stabilité suffisante.";
+          journal = appendJournal(journal, createEntry(day, "politics", "Évolution de la stabilité de la coalition",
+            `${stateName} : ${description} Santé politique estimée : ${system.coalitionHealth?.toFixed(1) ?? "—"} / 100.`));
+        }
+      }
       for (const party of politicalParties) {
         const previous = previousParties.find((entry) => entry.id === party.id);
         if (previous && party.status === "governing" && Math.abs(party.support - previous.support) >= 1) {
