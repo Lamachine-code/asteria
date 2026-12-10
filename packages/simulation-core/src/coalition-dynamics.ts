@@ -98,3 +98,70 @@ export function applyCoalitionDynamics(
     } : system;
   });
 }
+
+
+export type CoalitionPartyAction =
+  | "cooperate"
+  | "request_renegotiation"
+  | "block_decisions"
+  | "threaten_to_leave";
+
+export interface CoalitionPartyResponse {
+  readonly partyId: string;
+  readonly action: CoalitionPartyAction;
+  /** Consecutive monthly assessments spent in the current action. */
+  readonly monthsInAction: number;
+}
+
+export interface CoalitionResponseChange {
+  readonly stateId: string;
+  readonly partyId: string;
+  readonly previousAction: CoalitionPartyAction | null;
+  readonly action: CoalitionPartyAction;
+  readonly monthsInAction: number;
+}
+
+/**
+ * Converts partner satisfaction into a gradual political response.
+ * This records pressure and escalation; it deliberately does not force a departure.
+ */
+export function updateCoalitionResponses(
+  systems: readonly StateElectionSystem[]
+): {
+  readonly systems: readonly StateElectionSystem[];
+  readonly changes: readonly CoalitionResponseChange[];
+} {
+  const changes: CoalitionResponseChange[] = [];
+  const updatedSystems = systems.map((system) => {
+    const satisfaction = system.partySatisfaction ?? [];
+    if (!system.governingPartyIds.length || !satisfaction.length) return system;
+
+    const previous = system.coalitionResponses ?? [];
+    const responses = system.governingPartyIds.flatMap((partyId) => {
+      const assessment = satisfaction.find((entry) => entry.partyId === partyId);
+      if (!assessment) return [];
+      const prior = previous.find((entry) => entry.partyId === partyId);
+      const action: CoalitionPartyAction = assessment.satisfaction < 35
+        ? "threaten_to_leave"
+        : assessment.satisfaction < 50
+          ? "block_decisions"
+          : assessment.satisfaction < 65
+            ? "request_renegotiation"
+            : "cooperate";
+      const monthsInAction = prior?.action === action ? prior.monthsInAction + 1 : 1;
+      if (prior?.action !== action) {
+        changes.push({
+          stateId: system.stateId,
+          partyId,
+          previousAction: prior?.action ?? null,
+          action,
+          monthsInAction
+        });
+      }
+      return [{ partyId, action, monthsInAction }];
+    });
+
+    return { ...system, coalitionResponses: responses };
+  });
+  return { systems: updatedSystems, changes };
+}
