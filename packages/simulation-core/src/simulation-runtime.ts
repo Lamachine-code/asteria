@@ -319,7 +319,7 @@ export function advanceSimulation(
         const nextIds = new Set(result.winningPartyIds);
         for (const fromPartyId of result.winningPartyIds) {
           for (const toPartyId of result.winningPartyIds) {
-            if (fromPartyId !== toPartyId && !previousIds.has(toPartyId)) {
+            if (fromPartyId !== toPartyId && !(previousIds.has(fromPartyId) && previousIds.has(toPartyId))) {
               partyRelations = recordPartyRelationEvent(partyRelations, {
                 fromPartyId, toPartyId, type: "coalition_formed", day,
                 summary: "Formation d'une nouvelle coalition gouvernementale."
@@ -329,7 +329,7 @@ export function advanceSimulation(
         }
         for (const fromPartyId of result.previousGovernmentPartyIds) {
           for (const toPartyId of result.previousGovernmentPartyIds) {
-            if (fromPartyId !== toPartyId && !nextIds.has(toPartyId)) {
+            if (fromPartyId !== toPartyId && !(nextIds.has(fromPartyId) && nextIds.has(toPartyId))) {
               partyRelations = recordPartyRelationEvent(partyRelations, {
                 fromPartyId, toPartyId, type: "coalition_left", day,
                 summary: "Fin de la participation commune au gouvernement."
