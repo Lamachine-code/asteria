@@ -29,7 +29,7 @@ import { initializePartyRelationMemories, recordPartyRelationEvent } from "./par
 import type { PartyRelationMemory } from "./party-relations.js";
 import { advanceCoalitionCommitments, initializeCoalitionCommitments, synchronizeCoalitionCommitments } from "./coalition-commitments.js";
 import type { CoalitionCommitment } from "./coalition-commitments.js";
-import { applyCoalitionDynamics, assessCoalitionDynamics } from "./coalition-dynamics.js";
+import { applyCoalitionDynamics, assessCoalitionDynamics, updateCoalitionResponses } from "./coalition-dynamics.js";
 import type { StateElectorate } from "./voter-preferences.js";
 import type { StateGovernance } from "./state-governance.js";
 
@@ -306,6 +306,24 @@ export function advanceSimulation(
         elections,
         assessCoalitionDynamics(elections, politicalParties, coalitionCommitments, partyRelations)
       );
+      const responseUpdate = updateCoalitionResponses(elections);
+      elections = responseUpdate.systems;
+      for (const change of responseUpdate.changes) {
+        const party = politicalParties.find((entry) => entry.id === change.partyId);
+        const stateName = inhabited.states.find((entry) => entry.id === change.stateId)?.name ?? change.stateId;
+        const responseText = change.action === "request_renegotiation"
+          ? "demande la renégociation de l'accord gouvernemental"
+          : change.action === "block_decisions"
+            ? "commence à bloquer certaines décisions gouvernementales"
+            : change.action === "threaten_to_leave"
+              ? "menace de quitter le gouvernement"
+              : "renouvelle sa coopération au sein du gouvernement";
+        const priorText = change.previousAction
+          ? " Après une phase de pression précédente, le parti "
+          : " Le parti ";
+        journal = appendJournal(journal, createEntry(day, "politics", "Tensions au sein de la coalition",
+          `${stateName} :${priorText}${party?.name ?? change.partyId} ${responseText}. Niveau de satisfaction : ${elections.find((entry) => entry.stateId === change.stateId)?.partySatisfaction?.find((entry) => entry.partyId === change.partyId)?.satisfaction.toFixed(1) ?? "—"} / 100.`));
+      }
       for (const system of elections) {
         if (!system.coalitionStatus) continue;
         const previousStatus = previousCoalitionStatuses.get(system.stateId);
