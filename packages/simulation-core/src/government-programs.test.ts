@@ -34,6 +34,34 @@ describe("government programme implementation", () => {
     )).toBe(true);
   });
 
+  it("slows programme execution in proportion to coalition resistance", () => {
+    const state = createNewSimulation("government-coalition-resistance-test");
+    const system = state.elections.find((entry) => entry.governingPartyIds.length > 0)!;
+    const economy = state.economies.find((entry) => entry.stateId === system.stateId)!;
+    const party = state.politicalParties.find((entry) => entry.id === system.governingPartyIds[0])!;
+    const baseline = applyGovernmentPrograms([economy], state.politicalParties, [system], state.governance);
+    const pressuredSystem = {
+      ...system,
+      coalitionResponses: [{
+        partyId: party.id,
+        action: "block_decisions" as const,
+        monthsInAction: 2
+      }]
+    };
+    const pressured = applyGovernmentPrograms([economy], state.politicalParties, [pressuredSystem], state.governance);
+    const baselineChange = baseline.changes.find((entry) => entry.stateId === system.stateId)!;
+    const pressuredChange = pressured.changes.find((entry) => entry.stateId === system.stateId)!;
+    expect(pressuredChange.coalitionResistance).toBeGreaterThan(0);
+    expect(pressuredChange.blockingPartyIds).toContain(party.id);
+    const baselineMovement = Math.abs(
+      baselineChange.implementationChanges[0]!.current - baselineChange.implementationChanges[0]!.previous
+    );
+    const pressuredMovement = Math.abs(
+      pressuredChange.implementationChanges[0]!.current - pressuredChange.implementationChanges[0]!.previous
+    );
+    expect(pressuredMovement).toBeLessThan(baselineMovement);
+  });
+
   it("uses the elected coalition rather than every party in the state", () => {
     const state = createNewSimulation("government-coalition-program-test");
     const economy = state.economies[0]!;
