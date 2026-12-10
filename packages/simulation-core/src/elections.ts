@@ -155,7 +155,10 @@ export function resolveDueElections(
       governingPartyIds: winningIds,
       governmentSupport: metrics.support,
       coalitionStability: metrics.stability,
-      coalitionProgram: negotiation?.commonProgram ?? null
+      coalitionProgram: negotiation?.commonProgram ?? null,
+      coalitionHealth: undefined,
+      coalitionStatus: undefined,
+      partySatisfaction: undefined
     });
   }
 
