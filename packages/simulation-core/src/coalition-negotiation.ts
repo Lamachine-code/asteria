@@ -16,7 +16,6 @@ const IDEOLOGY_AXES = [
   "economicIntervention", "redistribution", "socialTraditionalism",
   "nationalSovereignty", "civilLiberties", "environmentalPriority"
 ] as const;
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 function combinations<T>(items: readonly T[], size: number): T[][] {
