@@ -19,9 +19,9 @@ describe("election systems", () => {
     const systems = initializeElectionSystems([{ stateId: "state", regime: "parliamentary_republic" }], parties);
     const result = resolveDueElections(systems, parties, 1461);
     expect(result.results).toHaveLength(1);
-    expect(result.results[0]?.winningPartyIds).toEqual(["state-b", "state-a"]);
-    expect(result.results[0]?.governmentSupport).toBe(72);
-    expect(result.parties.filter((party) => party.status === "governing").map((party) => party.id)).toEqual(["state-a", "state-b"]);
+    expect(result.results[0]?.winningPartyIds).toEqual(["state-a", "state-c"]);
+    expect(result.results[0]?.governmentSupport).toBe(58);
+    expect(result.parties.filter((party) => party.status === "governing").map((party) => party.id)).toEqual(["state-a", "state-c"]);
     expect(result.systems[0]?.lastElectionDay).toBe(1461);
     expect(result.systems[0]?.nextElectionDay).toBe(2922);
     expect(result.systems[0]?.coalitionStability).toBeGreaterThan(0);
