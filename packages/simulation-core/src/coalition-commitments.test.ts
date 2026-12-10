@@ -31,6 +31,16 @@ describe("coalition commitments", () => {
     expect(second.relationEvents).toHaveLength(0);
   });
 
+  it("does not reopen a completed agreement when the same coalition is re-elected", () => {
+    const state = createNewSimulation("coalition-commitment-reelection");
+    const economy = state.economies[0]!;
+    const election = state.elections.find((entry) => entry.stateId === economy.stateId)!;
+    const initial = initializeCoalitionCommitments([election], state.politicalParties, [economy]);
+    const completed = initial.map((entry) => ({ ...entry, status: "fulfilled" as const, completedDay: 20 }));
+    const unchanged = synchronizeCoalitionCommitments(completed, [election], state.politicalParties, [economy], 100);
+    expect(unchanged).toEqual(completed);
+  });
+
   it("suspends old commitments when coalition membership changes", () => {
     const state = createNewSimulation("coalition-commitment-change");
     const economy = state.economies[0]!;
