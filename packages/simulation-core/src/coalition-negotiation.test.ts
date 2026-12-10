@@ -37,7 +37,7 @@ describe("coalition negotiations", () => {
     const minority = negotiateCoalition(parties.map((party) =>
       ({ ...party, support: party.id === "b" ? 15 : party.id === "a" ? 20 : 10 })
     ));
-    expect(minority?.partyIds).toEqual(["b"]);
+    expect(minority?.partyIds).toEqual(["a"]);
     expect(minority?.support).toBe(20);
     expect(minority?.rationale).toContain("minoritaire");
   });
