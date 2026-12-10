@@ -1,6 +1,6 @@
 import type { InhabitedWorld } from "./inhabited-world.js";
 import type { StateEconomy } from "./state-economy.js";
-import type { StateGovernance } from "./state-governance.js";
+import type { RegimeType, StateGovernance } from "./state-governance.js";
 
 export interface PlayerCharacter {
   readonly id: string;
@@ -28,17 +28,29 @@ const MIN_SPENDING_RATE = 0.08;
 const MAX_SPENDING_RATE = 0.35;
 const MAX_POLITICAL_CAPITAL = 100;
 
-export function initializePlayer(inhabited: InhabitedWorld, parties: readonly { id: string; stateId: string; status: string }[] = []): PlayerCharacter {
+export function resolvePlayerExecutiveRole(regime: RegimeType, isGoverning: boolean): PlayerCharacter["executiveRole"] {
+  if (!isGoverning) return "opposition_leader";
+  if (regime === "presidential_republic") return "president";
+  if (regime === "parliamentary_republic") return "prime_minister";
+  return "head_of_government";
+}
+
+export function initializePlayer(
+  inhabited: InhabitedWorld,
+  parties: readonly { id: string; stateId: string; status: string }[] = [],
+  regimes: readonly { stateId: string; regime: RegimeType }[] = []
+): PlayerCharacter {
   const startingState = inhabited.states[0];
   if (!startingState) throw new Error("A player requires at least one state");
   const party = parties.find((entry) => entry.stateId === startingState.id && entry.status === "governing")
     ?? parties.find((entry) => entry.stateId === startingState.id);
+  const regime = regimes.find((entry) => entry.stateId === startingState.id)?.regime ?? "transitional_council";
   return {
     id: `player-${startingState.id}`,
     stateId: startingState.id,
     office: "party_leader",
     partyId: party?.id ?? `${startingState.id}-party-civic`,
-    executiveRole: party?.status === "governing" ? "head_of_government" : "opposition_leader",
+    executiveRole: resolvePlayerExecutiveRole(regime, party?.status === "governing"),
     politicalCapital: 60
   };
 }
