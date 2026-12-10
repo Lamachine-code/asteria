@@ -30,7 +30,7 @@ export interface ElectionResult {
   readonly coalitionStability: number;
   readonly compromiseCost: number;
   readonly negotiationRationale: string;
-  readonly coalitionProgram: PartyProgram;
+  readonly coalitionProgram: PartyProgram | null;
 }
 
 export interface ElectionResolution {
@@ -138,7 +138,7 @@ export function resolveDueElections(
       coalitionStability: metrics.stability,
       compromiseCost: negotiation?.compromiseCost ?? 0,
       negotiationRationale: negotiation?.rationale ?? "Aucun parti éligible à la négociation.",
-      coalitionProgram: negotiation?.commonProgram ?? coalition[0]!.program
+      coalitionProgram: negotiation?.commonProgram ?? null
     };
     results.push(result);
     updatedSystems.push({
