@@ -50,7 +50,7 @@ export function initializePlayer(
     stateId: startingState.id,
     office: "party_leader",
     partyId: party?.id ?? `${startingState.id}-party-civic`,
-    executiveRole: resolvePlayerExecutiveRole(regime, party?.status === "governing"),
+    executiveRole: resolvePlayerExecutiveRole(regime, party ? party.status === "governing" : true),
     politicalCapital: 60
   };
 }
