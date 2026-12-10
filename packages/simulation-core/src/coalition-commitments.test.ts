@@ -46,7 +46,11 @@ describe("coalition commitments", () => {
     const economy = state.economies[0]!;
     const election = state.elections.find((entry) => entry.stateId === economy.stateId)!;
     const initial = initializeCoalitionCommitments([election], state.politicalParties, [economy]);
-    const changed = { ...election, governingPartyIds: election.governingPartyIds.slice(0, 1) };
+    const replacement = state.politicalParties.find((party) =>
+      party.stateId === election.stateId && !election.governingPartyIds.includes(party.id)
+    );
+    expect(replacement).toBeDefined();
+    const changed = { ...election, governingPartyIds: [replacement!.id] };
     const updated = synchronizeCoalitionCommitments(initial, [changed], state.politicalParties, [economy], 100);
     expect(updated.filter((entry) => entry.status === "suspended")).toHaveLength(4);
     expect(updated.filter((entry) => entry.status === "active")).toHaveLength(4);
