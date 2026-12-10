@@ -20,6 +20,17 @@ describe("coalition negotiations", () => {
     expect(result!.commonProgram.taxation).toBeLessThanOrEqual(100);
   });
 
+  it("reports each partner's bargaining influence and programme concessions", () => {
+    const result = negotiateCoalition(parties)!;
+    expect(result.concessions.map((entry) => entry.partyId).sort()).toEqual([...result.partyIds].sort());
+    expect(result.concessions.reduce((sum, entry) => sum + entry.influence, 0)).toBeCloseTo(100, 0);
+    expect(result.concessions.every((entry) =>
+      entry.influence >= 0 && entry.influence <= 100
+      && entry.programDistance >= 0 && entry.programDistance <= 100
+      && entry.ideologicalDistance >= 0 && entry.ideologicalDistance <= 100
+    )).toBe(true);
+  });
+
   it("uses directional relationship memories to penalize unreliable partners", () => {
     const baseline = negotiateCoalition(parties)!;
     const memories: PartyRelationMemory[] = [
