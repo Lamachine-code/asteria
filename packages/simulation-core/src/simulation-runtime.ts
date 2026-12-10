@@ -11,7 +11,7 @@ import type { SpatialWorld } from "./spatial-world.js";
 import { applyAnnualPopulationGrowth, calculateEnergyAccount, closeMonthlyBudgets, initializeStateEconomies } from "./state-economy.js";
 import type { StateEconomy } from "./state-economy.js";
 import { settleInternationalEnergyTrade } from "./energy-trade.js";
-import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital } from "./player-agency.js";
+import { enactPlayerPolicy, initializePlayer, recoverMonthlyPoliticalCapital, resolvePlayerExecutiveRole } from "./player-agency.js";
 import type { PlayerCharacter, PlayerPolicyAction } from "./player-agency.js";
 import { initializePoliticalClimates, updatePoliticalClimates } from "./political-climate.js";
 import type { StatePoliticalClimate } from "./political-climate.js";
@@ -132,7 +132,7 @@ export function createNewSimulation(seed: string): SimulationState {
     spatial,
     environment: initializeEnvironmentalConditions(world, spatial),
     economies: initializeStateEconomies(inhabited, spatial),
-    player: initializePlayer(inhabited, politicalParties),
+    player: initializePlayer(inhabited, politicalParties, governance),
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
     electorates: initializeElectorates(inhabited),
@@ -306,6 +306,9 @@ export function advanceSimulation(
     if (electionUpdate.results.length > 0) {
       elections = electionUpdate.systems;
       politicalParties = electionUpdate.parties;
+      const controlledParty = politicalParties.find((party) => party.id === player.partyId);
+      const controlledRegime = governance.find((entry) => entry.stateId === player.stateId)?.regime ?? "transitional_council";
+      player = { ...player, executiveRole: resolvePlayerExecutiveRole(controlledRegime, controlledParty?.status === "governing") };
       for (const result of electionUpdate.results) {
         const stateName = inhabited.states.find((entry) => entry.id === result.stateId)?.name ?? result.stateId;
         const coalitionNames = politicalParties
@@ -472,9 +475,12 @@ export function parseSaveGame(serialized: string): SimulationState {
           office: "party_leader",
           executiveRole: typeof state.player.executiveRole === "string"
             ? state.player.executiveRole
-            : "head_of_government"
+            : resolvePlayerExecutiveRole(
+                migratedGovernance.find((entry) => entry.stateId === state.player!.stateId)?.regime ?? "transitional_council",
+                migratedParties.find((party) => party.id === (typeof state.player.partyId === "string" ? state.player.partyId : ""))?.status === "governing"
+              )
         }
-      : initializePlayer(state.inhabited as unknown as InhabitedWorld, migratedParties),
+      : initializePlayer(state.inhabited as unknown as InhabitedWorld, migratedParties, migratedGovernance),
     politicalClimates: Array.isArray(state.politicalClimates)
       ? state.politicalClimates
       : initializePoliticalClimates(state.inhabited as unknown as InhabitedWorld),
