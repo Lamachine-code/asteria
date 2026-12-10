@@ -39,6 +39,16 @@ export interface ElectionResult {
   readonly coalitionProgram: PartyProgram | null;
 }
 
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+function withoutCoalitionAssessment(system: StateElectionSystem): StateElectionSystem {
+  const result: Mutable<StateElectionSystem> = { ...system };
+  delete result.coalitionHealth;
+  delete result.coalitionStatus;
+  delete result.partySatisfaction;
+  return result;
+}
+
 export interface ElectionResolution {
   readonly systems: readonly StateElectionSystem[];
   readonly parties: readonly PoliticalParty[];
@@ -149,16 +159,13 @@ export function resolveDueElections(
     };
     results.push(result);
     updatedSystems.push({
-      ...system,
+      ...withoutCoalitionAssessment(system),
       nextElectionDay: nextElectionDay(day),
       lastElectionDay: day,
       governingPartyIds: winningIds,
       governmentSupport: metrics.support,
       coalitionStability: metrics.stability,
-      coalitionProgram: negotiation?.commonProgram ?? null,
-      coalitionHealth: undefined,
-      coalitionStatus: undefined,
-      partySatisfaction: undefined
+      coalitionProgram: negotiation?.commonProgram ?? null
     });
   }
 
