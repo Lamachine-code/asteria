@@ -49,8 +49,8 @@ export function applyGovernmentPrograms(
     if (governing.length === 0) return economy;
 
     const totalWeight = governing.reduce((sum, party) => sum + Math.max(1, party.support), 0);
-    const weighted = (key: keyof PartyProgram) =>
-      governing.reduce((sum, party) => sum + party.program[key] * Math.max(1, party.support), 0) / totalWeight;
+    const weighted = (key: keyof PartyProgram) => mandate?.coalitionProgram?.[key]
+      ?? governing.reduce((sum, party) => sum + party.program[key] * Math.max(1, party.support), 0) / totalWeight;
 
     // Keep the first economic model bounded while allowing programmes to create visibly
     // different fiscal trajectories. Values 0..100 map to plausible shares of GDP.
