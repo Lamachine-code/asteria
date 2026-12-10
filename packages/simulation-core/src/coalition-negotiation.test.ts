@@ -23,8 +23,8 @@ describe("coalition negotiations", () => {
   it("uses directional relationship memories to penalize unreliable partners", () => {
     const baseline = negotiateCoalition(parties)!;
     const memories: PartyRelationMemory[] = [
-      { fromPartyId: "a", toPartyId: "b", trust: 5, reliability: 5, agreements: 1, fulfilledCommitments: 0, breachedCommitments: 1, coalitionDepartures: 0, lastEventDay: 10, recentHistory: ["Rupture"] },
-      { fromPartyId: "b", toPartyId: "a", trust: 5, reliability: 5, agreements: 1, fulfilledCommitments: 0, breachedCommitments: 1, coalitionDepartures: 0, lastEventDay: 10, recentHistory: ["Rupture"] }
+      { fromPartyId: "a", toPartyId: "c", trust: 5, reliability: 5, agreements: 1, fulfilledCommitments: 0, breachedCommitments: 1, coalitionDepartures: 0, lastEventDay: 10, recentHistory: ["Rupture"] },
+      { fromPartyId: "c", toPartyId: "a", trust: 5, reliability: 5, agreements: 1, fulfilledCommitments: 0, breachedCommitments: 1, coalitionDepartures: 0, lastEventDay: 10, recentHistory: ["Rupture"] }
     ];
     const afterBreach = negotiateCoalition(parties, memories)!;
     expect(afterBreach.compromiseCost).toBeGreaterThanOrEqual(baseline.compromiseCost);
