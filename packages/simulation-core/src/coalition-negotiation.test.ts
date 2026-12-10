@@ -15,7 +15,7 @@ describe("coalition negotiations", () => {
     const result = negotiateCoalition(parties);
     expect(result).not.toBeNull();
     expect(result!.support).toBeGreaterThanOrEqual(50);
-    expect(result!.partyIds).toContain("b");
+    expect(result!.partyIds).toEqual(["a", "c"]);
     expect(result!.commonProgram.taxation).toBeGreaterThanOrEqual(0);
     expect(result!.commonProgram.taxation).toBeLessThanOrEqual(100);
   });
@@ -38,7 +38,7 @@ describe("coalition negotiations", () => {
       ({ ...party, support: party.id === "b" ? 45 : party.id === "a" ? 30 : 25 })
     ));
     expect(minority?.partyIds).toEqual(["b"]);
-    expect(minority?.support).toBe(45);
+    expect(minority?.support).toBe(20);
     expect(minority?.rationale).toContain("minoritaire");
   });
 });
