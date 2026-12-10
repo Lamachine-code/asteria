@@ -2,6 +2,9 @@ import type { PoliticalParty } from "./political-parties.js";
 import type { RegimeType } from "./state-governance.js";
 import { calculateElectoralSupport } from "./voter-preferences.js";
 import type { StateElectorate } from "./voter-preferences.js";
+import type { PartyRelationMemory } from "./party-relations.js";
+import { negotiateCoalition } from "./coalition-negotiation.js";
+import type { PartyProgram } from "./political-parties.js";
 
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const ELECTORAL_REGIMES: readonly RegimeType[] = [
@@ -16,6 +19,7 @@ export interface StateElectionSystem {
   readonly governingPartyIds: readonly string[];
   readonly governmentSupport: number;
   readonly coalitionStability: number;
+  readonly coalitionProgram?: PartyProgram | null;
 }
 
 export interface ElectionResult {
@@ -24,6 +28,9 @@ export interface ElectionResult {
   readonly previousGovernmentPartyIds: readonly string[];
   readonly governmentSupport: number;
   readonly coalitionStability: number;
+  readonly compromiseCost: number;
+  readonly negotiationRationale: string;
+  readonly coalitionProgram: PartyProgram;
 }
 
 export interface ElectionResolution {
@@ -46,21 +53,6 @@ export function nextElectionDay(afterDay: number): number {
   date.setUTCDate(date.getUTCDate() + afterDay);
   date.setUTCFullYear(date.getUTCFullYear() + 4);
   return Math.round((date.getTime() - Date.parse(START_DATE)) / 86_400_000);
-}
-
-function coalitionFor(parties: readonly PoliticalParty[]): PoliticalParty[] {
-  const eligible = parties
-    .filter((party) => party.status !== "restricted")
-    .slice()
-    .sort((a, b) => b.support - a.support || a.id.localeCompare(b.id));
-  const coalition: PoliticalParty[] = [];
-  let support = 0;
-  for (const party of eligible) {
-    coalition.push(party);
-    support += party.support;
-    if (support >= 50) break;
-  }
-  return coalition;
 }
 
 function coalitionMetrics(coalition: readonly PoliticalParty[]): { support: number; stability: number } {
@@ -88,7 +80,8 @@ export function initializeElectionSystems(
       lastElectionDay: null,
       governingPartyIds: governing.map((party) => party.id),
       governmentSupport: metrics.support,
-      coalitionStability: metrics.stability
+      coalitionStability: metrics.stability,
+      coalitionProgram: governing.length ? negotiateCoalition(governing)?.commonProgram ?? null : null
     };
   });
 }
@@ -114,7 +107,8 @@ export function resolveDueElections(
   systems: readonly StateElectionSystem[],
   parties: readonly PoliticalParty[],
   day: number,
-  electorates: readonly StateElectorate[] = []
+  electorates: readonly StateElectorate[] = [],
+  relations: readonly PartyRelationMemory[] = []
 ): ElectionResolution {
   const electionSupport = electorates.length ? calculateElectoralSupport(parties, electorates) : parties;
   const updatedSystems: StateElectionSystem[] = [];
@@ -127,7 +121,8 @@ export function resolveDueElections(
       continue;
     }
     const stateParties = updatedParties.filter((party) => party.stateId === system.stateId);
-    const coalition = coalitionFor(stateParties);
+    const negotiation = negotiateCoalition(stateParties, relations);
+    const coalition = negotiation ? negotiation.partyIds.map((id) => stateParties.find((party) => party.id === id)!).filter(Boolean) : [];
     const winningIds = coalition.map((party) => party.id);
     const metrics = coalitionMetrics(coalition);
     for (let index = 0; index < updatedParties.length; index += 1) {
@@ -140,7 +135,10 @@ export function resolveDueElections(
       winningPartyIds: winningIds,
       previousGovernmentPartyIds: system.governingPartyIds,
       governmentSupport: metrics.support,
-      coalitionStability: metrics.stability
+      coalitionStability: metrics.stability,
+      compromiseCost: negotiation?.compromiseCost ?? 0,
+      negotiationRationale: negotiation?.rationale ?? "Aucun parti éligible à la négociation.",
+      coalitionProgram: negotiation?.commonProgram ?? coalition[0]!.program
     };
     results.push(result);
     updatedSystems.push({
@@ -149,7 +147,8 @@ export function resolveDueElections(
       lastElectionDay: day,
       governingPartyIds: winningIds,
       governmentSupport: metrics.support,
-      coalitionStability: metrics.stability
+      coalitionStability: metrics.stability,
+      coalitionProgram: negotiation?.commonProgram ?? null
     });
   }
 
