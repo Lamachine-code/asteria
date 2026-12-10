@@ -63,7 +63,7 @@ export function assessCoalitionDynamics(
           sum + Math.abs(party.program[axis] - system.coalitionProgram![axis]), 0) / PROGRAM_AXES.length
         : 0;
       const satisfaction = round1(clamp(
-        100 - programmeDistance * 0.35 - (100 - delivery) * 0.25 + (trust - 50) * 0.3,
+        100 - programmeDistance * 0.55 - (100 - delivery) * 0.5 + (trust - 50) * 0.35,
         0, 100
       ));
       return { partyId: party.id, satisfaction };
@@ -77,7 +77,7 @@ export function assessCoalitionDynamics(
     return {
       stateId: system.stateId,
       health,
-      status: health < 35 ? "crisis" as const : health < 60 ? "strained" as const : "stable" as const,
+      status: health < 40 ? "crisis" as const : health < 65 ? "strained" as const : "stable" as const,
       partySatisfaction
     };
   });
