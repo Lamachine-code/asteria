@@ -132,7 +132,7 @@ export function createNewSimulation(seed: string): SimulationState {
     spatial,
     environment: initializeEnvironmentalConditions(world, spatial),
     economies: initializeStateEconomies(inhabited, spatial),
-    player: initializePlayer(inhabited),
+    player: initializePlayer(inhabited, politicalParties),
     politicalClimates: initializePoliticalClimates(inhabited),
     politicalGroups: initializePoliticalGroups(inhabited),
     electorates: initializeElectorates(inhabited),
@@ -165,6 +165,10 @@ export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAc
   if (!governance) throw new Error("The player government is unavailable");
   const mandate = state.elections.find((entry) => entry.stateId === state.player.stateId);
   const governingSupport = mandate?.governmentSupport ?? state.politicalParties.filter((party) => party.stateId === state.player.stateId && party.status === "governing").reduce((sum, party) => sum + party.support, 0);
+  const playerParty = state.politicalParties.find((party) => party.id === state.player.partyId);
+  if (!playerParty || playerParty.status !== "governing") {
+    throw new Error("The player must lead a governing party to issue executive fiscal directives");
+  }
   const result = enactPlayerPolicy(state.player, state.economies, governance, action, governingSupport, mandate?.coalitionStability ?? 60);
   const direction = result.newRate > result.previousRate ? "augmentées" : "réduites";
   const delta = Math.round(Math.abs(result.newRate - result.previousRate) * 1000) / 10;
@@ -177,7 +181,7 @@ export function applyPlayerPolicy(state: SimulationState, action: PlayerPolicyAc
       state.day,
       "politics",
       "Directive budgétaire adoptée",
-      `En qualité de ministre des finances, vous avez ${direction} les dépenses publiques de ${state.inhabited.states.find((entry) => entry.id === state.player.stateId)?.name ?? "votre État"} de ${delta} point(s) de pourcentage. Les institutions ont permis une exécution de ${implementation} % de la directive. Le nouvel objectif représente ${Math.round(result.newRate * 1000) / 10} % du PIB ; ses effets seront comptabilisés à la prochaine clôture mensuelle.`
+      `En qualité de dirigeant du parti au pouvoir, vous avez ${direction} les dépenses publiques de ${state.inhabited.states.find((entry) => entry.id === state.player.stateId)?.name ?? "votre État"} de ${delta} point(s) de pourcentage. Les institutions ont permis une exécution de ${implementation} % de la directive. Le nouvel objectif représente ${Math.round(result.newRate * 1000) / 10} % du PIB ; ses effets seront comptabilisés à la prochaine clôture mensuelle.`
     ))
   };
 }
@@ -458,8 +462,19 @@ export function parseSaveGame(serialized: string): SimulationState {
     engineVersion: SIMULATION_ENGINE_VERSION,
     economies: migratedEconomies,
     player: isRecord(state.player)
-      ? state.player
-      : initializePlayer(state.inhabited as unknown as InhabitedWorld),
+      ? {
+          ...state.player,
+          partyId: typeof state.player.partyId === "string"
+            ? state.player.partyId
+            : migratedParties.find((party) => party.stateId === state.player!.stateId && party.status === "governing")?.id
+              ?? migratedParties.find((party) => party.stateId === state.player!.stateId)?.id
+              ?? `${String(state.player.stateId)}-party-civic`,
+          office: "party_leader",
+          executiveRole: typeof state.player.executiveRole === "string"
+            ? state.player.executiveRole
+            : "head_of_government"
+        }
+      : initializePlayer(state.inhabited as unknown as InhabitedWorld, migratedParties),
     politicalClimates: Array.isArray(state.politicalClimates)
       ? state.politicalClimates
       : initializePoliticalClimates(state.inhabited as unknown as InhabitedWorld),
