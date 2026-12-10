@@ -30,7 +30,8 @@ const AXES: readonly CoalitionPolicyAxis[] = [
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-function targetFor(axis: CoalitionPolicyAxis, partyIds: readonly string[], parties: readonly PoliticalParty[]): number {
+function targetFor(axis: CoalitionPolicyAxis, partyIds: readonly string[], parties: readonly PoliticalParty[], agreedTarget?: number): number {
+  if (typeof agreedTarget === "number") return agreedTarget;
   const members = partyIds.map((id) => parties.find((party) => party.id === id))
     .filter((party): party is PoliticalParty => Boolean(party));
   if (!members.length) return 0;
@@ -57,7 +58,7 @@ export function initializeCoalitionCommitments(
         stateId: election.stateId,
         partyIds,
         axis,
-        target: round1(targetFor(axis, partyIds, parties)),
+        target: round1(targetFor(axis, partyIds, parties, election.coalitionProgram?.[axis])),
         startingLevel: level,
         currentLevel: level,
         progress: 0,
