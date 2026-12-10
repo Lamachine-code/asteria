@@ -13,8 +13,10 @@ describe("player political agency", () => {
   const player = initializePlayer(inhabited);
   const governance = generateStateGovernance(inhabited).find((entry) => entry.stateId === player.stateId)!;
 
-  it("creates a finance minister with limited political capital in a real state", () => {
-    expect(player.office).toBe("finance_minister");
+  it("creates a party leader with limited political capital in a real state", () => {
+    expect(player.office).toBe("party_leader");
+    expect(player.partyId).toBe(inhabited.states[0]!.id + "-party-civic");
+    expect(player.executiveRole).toBe("head_of_government");
     expect(inhabited.states.some((state) => state.id === player.stateId)).toBe(true);
     expect(player.politicalCapital).toBe(60);
   });
