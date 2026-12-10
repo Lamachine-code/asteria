@@ -9,6 +9,9 @@ export interface GovernmentProgramChange {
   readonly taxRate: number;
   readonly previousPublicSpendingRate: number;
   readonly publicSpendingRate: number;
+  /** Weighted resistance from coalition partners applying political pressure, 0..0.85. */
+  readonly coalitionResistance: number;
+  readonly blockingPartyIds: readonly string[];
   readonly implementationChanges: readonly {
     axis: "socialProtection" | "defense" | "economicRegulation" | "infrastructure";
     previous: number;
@@ -49,6 +52,17 @@ export function applyGovernmentPrograms(
     if (governing.length === 0) return economy;
 
     const totalWeight = governing.reduce((sum, party) => sum + Math.max(1, party.support), 0);
+    const responsePressure = governing.reduce((sum, party) => {
+      const response = mandate?.coalitionResponses?.find((entry) => entry.partyId === party.id);
+      const intensity = response?.action === "block_decisions" ? 0.85
+        : response?.action === "threaten_to_leave" ? 0.55
+          : response?.action === "request_renegotiation" ? 0.25 : 0;
+      return sum + Math.max(1, party.support) * intensity;
+    }, 0) / Math.max(1, totalWeight);
+    const coalitionResistance = round4(clamp(responsePressure, 0, 0.85));
+    const blockingPartyIds = governing
+      .filter((party) => mandate?.coalitionResponses?.some((entry) => entry.partyId === party.id && entry.action === "block_decisions"))
+      .map((party) => party.id);
     const weighted = (key: keyof PartyProgram) => mandate?.coalitionProgram?.[key]
       ?? governing.reduce((sum, party) => sum + party.program[key] * Math.max(1, party.support), 0) / totalWeight;
 
@@ -56,8 +70,8 @@ export function applyGovernmentPrograms(
     // different fiscal trajectories. Values 0..100 map to plausible shares of GDP.
     const targetTaxRate = 0.13 + weighted("taxation") / 100 * 0.12;
     const targetSpendingRate = 0.12 + weighted("publicSpending") / 100 * 0.20;
-    const taxRate = round4(clamp(moveToward(economy.taxRate, targetTaxRate, 0.0014), 0.13, 0.25));
-    const publicSpendingRate = round4(clamp(moveToward(economy.publicSpendingRate, targetSpendingRate, 0.0014), 0.12, 0.32));
+    const taxRate = round4(clamp(moveToward(economy.taxRate, targetTaxRate, 0.0014 * (1 - coalitionResistance)), 0.13, 0.25));
+    const publicSpendingRate = round4(clamp(moveToward(economy.publicSpendingRate, targetSpendingRate, 0.0014 * (1 - coalitionResistance)), 0.12, 0.32));
     const stateGovernance = governanceByState.get(economy.stateId);
     const institutionCapacity = (type: InstitutionType): number =>
       stateGovernance?.institutions.find((institution) => institution.type === type)?.capacity ?? 0.5;
@@ -78,7 +92,7 @@ export function applyGovernmentPrograms(
       const fiscalRatio = economy.lastMonthlyRevenue > 0
         ? clamp(0.72 + economy.lastMonthlyBalance / economy.lastMonthlyRevenue * 0.28, 0.45, 1.05)
         : 0.72;
-      const maxStep = 0.35 + capacityByAxis[axis] * 1.15 * fiscalRatio;
+      const maxStep = (0.35 + capacityByAxis[axis] * 1.15 * fiscalRatio) * (1 - coalitionResistance);
       const current = implementation[axis];
       const next = round4(clamp(moveToward(current, target, maxStep), 0, 100));
       nextImplementation[axis] = next;
@@ -93,7 +107,9 @@ export function applyGovernmentPrograms(
       taxRate,
       previousPublicSpendingRate: economy.publicSpendingRate,
       publicSpendingRate,
-      implementationChanges
+      implementationChanges,
+      coalitionResistance,
+      blockingPartyIds
     });
     return { ...economy, taxRate, publicSpendingRate, policyImplementation: nextImplementation };
   });
