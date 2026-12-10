@@ -6,6 +6,7 @@ import type { PartyRelationMemory } from "./party-relations.js";
 import { negotiateCoalition } from "./coalition-negotiation.js";
 import type { PartyProgram } from "./political-parties.js";
 import type { PartyNegotiationConcession } from "./coalition-negotiation.js";
+import type { CoalitionPartyResponse } from "./coalition-dynamics.js";
 
 const START_DATE = "2000-01-01T00:00:00.000Z";
 const ELECTORAL_REGIMES: readonly RegimeType[] = [
@@ -25,6 +26,8 @@ export interface StateElectionSystem {
   readonly coalitionHealth?: number;
   readonly coalitionStatus?: "stable" | "strained" | "crisis";
   readonly partySatisfaction?: readonly { readonly partyId: string; readonly satisfaction: number }[];
+  /** Current pressure strategy adopted by each coalition partner. */
+  readonly coalitionResponses?: readonly CoalitionPartyResponse[];
 }
 
 export interface ElectionResult {
@@ -46,6 +49,7 @@ function withoutCoalitionAssessment(system: StateElectionSystem): StateElectionS
   delete result.coalitionHealth;
   delete result.coalitionStatus;
   delete result.partySatisfaction;
+  delete result.coalitionResponses;
   return result;
 }
 
