@@ -144,7 +144,7 @@ describe("simulation runtime", () => {
     }));
     const legacy = {
       format: "asteria-save", schemaVersion: 12, savedAt: "2026-12-09T00:00:00.000Z",
-      state: { ...initial, economies: legacyEconomies }
+      state: { ...initial, partyRelations: undefined, economies: legacyEconomies }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     for (const economy of restored.economies) {
@@ -178,7 +178,7 @@ describe("simulation runtime", () => {
     const { economies: _economies, environment: _environment, player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, partyRelations: _relations, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 1, savedAt: "2026-01-01T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 1, engineVersion: "0.1.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 1, engineVersion: "0.1.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -219,7 +219,7 @@ describe("simulation runtime", () => {
     const { player: _player, politicalClimates: _climates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 2, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 2, engineVersion: "0.2.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 2, engineVersion: "0.2.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -232,7 +232,7 @@ describe("simulation runtime", () => {
     const { politicalClimates: _politicalClimates, politicalGroups: _groups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 3, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 3, engineVersion: "0.3.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 3, engineVersion: "0.3.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -244,7 +244,7 @@ describe("simulation runtime", () => {
     const { politicalGroups: _politicalGroups, governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 4, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 4, engineVersion: "0.4.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 4, engineVersion: "0.4.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -276,7 +276,7 @@ describe("simulation runtime", () => {
     const { governance: _governance, politicalParties: _parties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 5, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 5, engineVersion: "0.5.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 5, engineVersion: "0.5.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -288,7 +288,7 @@ describe("simulation runtime", () => {
     const { politicalParties: _politicalParties, elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 6, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 6, engineVersion: "0.6.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 6, engineVersion: "0.6.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
@@ -319,7 +319,7 @@ describe("simulation runtime", () => {
     const { elections: _elections, ...legacyState } = initial;
     const legacy = {
       format: "asteria-save", schemaVersion: 7, savedAt: "2026-12-08T00:00:00.000Z",
-      state: { ...legacyState, schemaVersion: 7, engineVersion: "0.7.0" }
+      state: { ...legacyState, partyRelations: undefined, schemaVersion: 7, engineVersion: "0.7.0" }
     };
     const restored = parseSaveGame(JSON.stringify(legacy));
     expect(restored.schemaVersion).toBe(13);
