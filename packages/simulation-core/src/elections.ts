@@ -21,6 +21,10 @@ export interface StateElectionSystem {
   readonly governmentSupport: number;
   readonly coalitionStability: number;
   readonly coalitionProgram?: PartyProgram | null;
+  /** Current political health of the governing agreement, 0..100. */
+  readonly coalitionHealth?: number;
+  readonly coalitionStatus?: "stable" | "strained" | "crisis";
+  readonly partySatisfaction?: readonly { readonly partyId: string; readonly satisfaction: number }[];
 }
 
 export interface ElectionResult {
