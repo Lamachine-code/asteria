@@ -1,7 +1,7 @@
 import type { StateEconomy } from "./state-economy.js";
 import type { PoliticalParty } from "./political-parties.js";
 import type { StateElectionSystem } from "./elections.js";
-import type { PartyRelationMemory, PartyRelationEvent } from "./party-relations.js";
+import type { PartyRelationEvent } from "./party-relations.js";
 
 export type CoalitionPolicyAxis = "socialProtection" | "defense" | "economicRegulation" | "infrastructure";
 
