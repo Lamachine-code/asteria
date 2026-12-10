@@ -31,13 +31,14 @@ function combinations<T>(items: readonly T[], size: number): T[][] {
 }
 
 function commonProgram(parties: readonly PoliticalParty[]): PartyProgram {
-  const totalWeight = parties.reduce((sum, party) =>
-    sum + Math.max(1, party.support) * (1 + (100 - party.strategicFlexibility) / 100), 0);
+  const totalSupport = parties.reduce((sum, party) => sum + party.support, 0);
+  const leverage = (party: PoliticalParty) => Math.max(1, party.support)
+    + (totalSupport - party.support < 50 ? 15 : 0);
+  const weight = (party: PoliticalParty) => leverage(party) * (1 + (100 - party.strategicFlexibility) / 100);
+  const totalWeight = parties.reduce((sum, party) => sum + weight(party), 0);
   const values = Object.fromEntries(PROGRAM_AXES.map((axis) => [
     axis,
-    round1(parties.reduce((sum, party) => sum
-      + party.program[axis] * Math.max(1, party.support)
-        * (1 + (100 - party.strategicFlexibility) / 100), 0) / totalWeight)
+    round1(parties.reduce((sum, party) => sum + party.program[axis] * weight(party), 0) / totalWeight)
   ])) as unknown as PartyProgram;
   return values;
 }
