@@ -322,7 +322,7 @@ export function advanceSimulation(
       journal = appendJournal(journal, createEntry(day, "system", "Point mensuel", "Les comptes publics sont clôturés et une nouvelle période commence."));
     }
 
-    const electionUpdate = resolveDueElections(elections, politicalParties, day, electorates);
+    const electionUpdate = resolveDueElections(elections, politicalParties, day, electorates, partyRelations);
     if (electionUpdate.results.length > 0) {
       elections = electionUpdate.systems;
       politicalParties = electionUpdate.parties;
@@ -361,7 +361,7 @@ export function advanceSimulation(
         const headline = changed ? "Alternance ou recomposition gouvernementale" : "Élections générales";
         const outcome = changed ? "Une nouvelle coalition prend la tête du gouvernement" : "La coalition sortante conserve le pouvoir";
         journal = appendJournal(journal, createEntry(day, "politics", headline,
-          `${stateName} : ${outcome}. Bloc gouvernemental : ${coalitionNames.join(" + ") || "aucun bloc majoritaire"} ; soutien parlementaire estimé : ${Math.round(result.governmentSupport)} % ; stabilité de coalition : ${Math.round(result.coalitionStability)} / 100.`));
+          `${stateName} : ${outcome}. Bloc gouvernemental : ${coalitionNames.join(" + ") || "aucun bloc majoritaire"} ; soutien parlementaire estimé : ${Math.round(result.governmentSupport)} % ; stabilité de coalition : ${Math.round(result.coalitionStability)} / 100. Négociation : ${result.negotiationRationale} Programme commun adopté ; coût de compromis : ${result.compromiseCost.toFixed(1)}.`));
       }
     }
 
