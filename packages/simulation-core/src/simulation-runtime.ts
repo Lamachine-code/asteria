@@ -263,13 +263,19 @@ export function advanceSimulation(
       for (const change of programUpdate.changes) {
         const fiscalChanged = Math.abs(change.taxRate - change.previousTaxRate) >= 0.0005 || Math.abs(change.publicSpendingRate - change.previousPublicSpendingRate) >= 0.0005;
         const stateName = inhabited.states.find((entry) => entry.id === change.stateId)?.name ?? change.stateId;
+        const blockingNames = change.blockingPartyIds.map((id) =>
+          politicalParties.find((party) => party.id === id)?.name ?? id
+        );
+        const resistanceNote = change.coalitionResistance > 0
+          ? ` La résistance interne à la coalition réduit le rythme des décisions de ${(change.coalitionResistance * 100).toFixed(0)} %${blockingNames.length ? ` ; partis bloqueurs : ${blockingNames.join(", ")}` : ""}.`
+          : "";
         if (fiscalChanged) {
           journal = appendJournal(journal, createEntry(day, "politics", "Orientation budgétaire du gouvernement",
-            `${stateName} : le programme de la coalition fait évoluer progressivement les prélèvements vers ${(change.taxRate * 100).toFixed(1)} % du PIB et les dépenses publiques vers ${(change.publicSpendingRate * 100).toFixed(1)} % du PIB.`));
+            `${stateName} : le programme de la coalition fait évoluer progressivement les prélèvements vers ${(change.taxRate * 100).toFixed(1)} % du PIB et les dépenses publiques vers ${(change.publicSpendingRate * 100).toFixed(1)} % du PIB.${resistanceNote}`));
         }
         for (const policy of change.implementationChanges) {
           journal = appendJournal(journal, createEntry(day, "politics", "Mise en œuvre d'une politique publique",
-            `${stateName} : l'exécution du volet ${policy.axis === "socialProtection" ? "protection sociale" : policy.axis === "defense" ? "défense" : policy.axis === "economicRegulation" ? "régulation économique" : "infrastructures"} progresse de ${policy.previous.toFixed(1)} à ${policy.current.toFixed(1)} / 100. Le rythme dépend des capacités institutionnelles et de la situation budgétaire.`));
+            `${stateName} : l'exécution du volet ${policy.axis === "socialProtection" ? "protection sociale" : policy.axis === "defense" ? "défense" : policy.axis === "economicRegulation" ? "régulation économique" : "infrastructures"} progresse de ${policy.previous.toFixed(1)} à ${policy.current.toFixed(1)} / 100. Le rythme dépend des capacités institutionnelles et de la situation budgétaire.${resistanceNote}`));
         }
       }
       environment = updateEnvironmentalConditions(environment, state.world, inhabited, economies, state.spatial);
