@@ -404,6 +404,18 @@ describe("simulation runtime", () => {
     }
   });
 
+  it("migrates schema 13 saves by initializing coalition commitments", () => {
+    const initial = createNewSimulation("version-thirteen-migration-test");
+    const legacy = {
+      format: "asteria-save", schemaVersion: 13, savedAt: "2026-12-10T00:00:00.000Z",
+      state: { ...initial, schemaVersion: 13, engineVersion: "1.5.0", coalitionCommitments: undefined }
+    };
+    const restored = parseSaveGame(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(14);
+    expect(restored.engineVersion).toBe("1.6.0");
+    expect(restored.coalitionCommitments).toHaveLength(initial.elections.length * 4);
+  });
+
   it("validates speed and rejects malformed saves", () => {
     const initial = createNewSimulation("validation-test");
     expect(setSimulationSpeed(initial, 4).speed).toBe(4);
